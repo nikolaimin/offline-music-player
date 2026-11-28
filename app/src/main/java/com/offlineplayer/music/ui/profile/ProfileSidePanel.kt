@@ -12,14 +12,15 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -27,12 +28,14 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -46,28 +49,34 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.offlineplayer.music.data.MaxProfileNameLength
 import com.offlineplayer.music.data.MaxStatusLength
 import com.offlineplayer.music.data.Profile
 import com.offlineplayer.music.data.cleanUsername
+import com.offlineplayer.music.ui.components.CameraIcon
+import com.offlineplayer.music.ui.components.CloseIcon
+import com.offlineplayer.music.ui.components.TrashIcon
 import com.offlineplayer.music.ui.components.UserAvatar
-import com.offlineplayer.music.ui.components.dialogFieldColors
+import com.offlineplayer.music.ui.components.appBackground
 import com.offlineplayer.music.ui.theme.Accent
+import com.offlineplayer.music.ui.theme.Background
 import com.offlineplayer.music.ui.theme.SecondaryText
 
-private val PanelTop = Color(0xFF221440)
-private val PanelBottom = Color(0xFF0F0820)
-private val DangerColor = Color(0xFFFF8A80)
+private val Violet = Color(0xFF8B5CF6)
+private val VioletLight = Color(0xFFA78BFA)
+private val LabelColor = Color(0xFFB69CFF)
+private val FieldFill = Color.Black.copy(alpha = 0.28f)
 
 /** Насколько нужно сдвинуть палец влево, чтобы панель закрылась свайпом. */
 private const val SwipeCloseDistancePx = 80f
 
 /**
- * Боковая панель редактирования профиля: плавно выезжает слева поверх приложения.
- * Закрывается нажатием на затемнённую область, свайпом влево, крестиком или кнопкой «назад».
- * Поля заполняются заново при каждом открытии.
+ * Панель редактирования профиля: плавно выезжает слева поверх приложения на всю ширину,
+ * на том же фоне, что и остальные экраны. Закрывается крестиком, свайпом влево
+ * или кнопкой «назад». Поля заполняются заново при каждом открытии.
  */
 @Composable
 fun ProfileSidePanel(
@@ -83,24 +92,6 @@ fun ProfileSidePanel(
     ) { uri -> if (uri != null) onPhotoPicked(uri) }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        // Затемнение: нажатие по нему закрывает панель.
-        AnimatedVisibility(
-            visible = visible,
-            enter = fadeIn(tween(260)),
-            exit = fadeOut(tween(220))
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.6f))
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = onClose
-                    )
-            )
-        }
-
         AnimatedVisibility(
             visible = visible,
             enter = slideInHorizontally(tween(340, easing = FastOutSlowInEasing)) { -it } +
@@ -138,14 +129,10 @@ private fun PanelContent(
 
     Column(
         modifier = Modifier
-            .fillMaxHeight()
-            .fillMaxWidth(0.84f)
-            .widthIn(max = 340.dp)
-            .background(
-                Brush.verticalGradient(listOf(PanelTop, PanelBottom)),
-                RoundedCornerShape(topEnd = 28.dp, bottomEnd = 28.dp)
-            )
-            // Касания внутри панели не должны доходить до затемнения и закрывать её.
+            .fillMaxSize()
+            .background(Background)
+            .appBackground()
+            // Панель закрывает весь экран: касания не должны доходить до вкладок под ней.
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -162,127 +149,199 @@ private fun PanelContent(
             .systemBarsPadding()
             .imePadding()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 16.dp)
+            .padding(horizontal = 24.dp, vertical = 20.dp)
     ) {
+        // Шапка: надпись и заголовок слева, кнопка закрытия справа.
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "ПРОФИЛЬ",
-                    color = Accent,
-                    fontSize = 12.sp,
+                    color = Violet,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.Medium,
-                    letterSpacing = 2.sp
+                    letterSpacing = 1.sp
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = "Редактирование",
                     color = Color.White,
-                    fontSize = 22.sp,
+                    fontSize = 28.sp,
                     fontWeight = FontWeight.Medium
                 )
             }
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(48.dp)
                     .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.06f))
+                    .border(1.dp, Violet.copy(alpha = 0.35f), CircleShape)
                     .clickable(onClick = onClose),
                 contentAlignment = Alignment.Center
             ) {
-                Text("✕", color = SecondaryText, fontSize = 18.sp)
+                CloseIcon(color = Color.White, size = 22.dp)
             }
         }
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(28.dp))
 
-        // Фото
+        // Фото: аватар слева, кнопки справа.
         Row(verticalAlignment = Alignment.CenterVertically) {
             UserAvatar(
                 name = name,
                 avatarPath = profile.avatarPath,
                 avatarVersion = profile.avatarVersion,
-                size = 84.dp
+                size = 112.dp
             )
-            Spacer(modifier = Modifier.size(16.dp))
-            Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
-                PanelButton(text = "Сменить фото", onClick = onPickPhoto)
+            Spacer(modifier = Modifier.width(20.dp))
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                PhotoButton(text = "Сменить фото", onClick = onPickPhoto) {
+                    CameraIcon(color = Color.White, size = 22.dp)
+                }
                 if (profile.avatarPath != null) {
-                    PanelButton(text = "Удалить фото", color = DangerColor, onClick = onRemovePhoto)
+                    PhotoButton(text = "Удалить фото", onClick = onRemovePhoto) {
+                        TrashIcon(color = Color.White, size = 22.dp)
+                    }
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(28.dp))
 
-        OutlinedTextField(
+        PanelField(
             value = name,
             onValueChange = { name = it.take(MaxProfileNameLength) },
-            singleLine = true,
-            label = { Text("Имя", color = SecondaryText) },
-            colors = dialogFieldColors(),
-            modifier = Modifier.fillMaxWidth()
+            label = "Имя"
         )
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(18.dp))
 
-        OutlinedTextField(
+        PanelField(
             value = username,
             onValueChange = { username = cleanUsername(it) },
-            singleLine = true,
-            prefix = { Text("@", color = Accent) },
-            label = { Text("Имя пользователя", color = SecondaryText) },
-            colors = dialogFieldColors(),
-            modifier = Modifier.fillMaxWidth()
+            label = "Имя пользователя",
+            prefix = { Text("@", color = Violet, fontSize = 18.sp) }
         )
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(18.dp))
 
-        OutlinedTextField(
+        PanelField(
             value = status,
             onValueChange = { status = it.take(MaxStatusLength) },
-            maxLines = 2,
-            label = { Text("Статус", color = SecondaryText) },
-            colors = dialogFieldColors(),
-            modifier = Modifier.fillMaxWidth()
+            label = "Статус",
+            placeholder = "Статус",
+            singleLine = false
         )
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(28.dp))
 
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp)
-                .clip(RoundedCornerShape(24.dp))
-                .background(if (canSave) Accent else Accent.copy(alpha = 0.3f))
-                .clickable(enabled = canSave) {
-                    onSave(name, username, status)
-                    onClose()
-                },
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = "Сохранить",
-                color = Color.Black,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Medium
-            )
+        SaveButton(enabled = canSave) {
+            onSave(name, username, status)
+            onClose()
         }
     }
 }
 
+/** Поле ввода с фиолетовой рамкой и названием на линии рамки. */
 @Composable
-private fun PanelButton(
+private fun PanelField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    modifier: Modifier = Modifier,
+    placeholder: String? = null,
+    prefix: (@Composable () -> Unit)? = null,
+    singleLine: Boolean = true
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier.fillMaxWidth(),
+        singleLine = singleLine,
+        maxLines = if (singleLine) 1 else 2,
+        textStyle = LocalTextStyle.current.copy(fontSize = 18.sp),
+        label = { Text(label) },
+        placeholder = placeholder?.let { hint -> { Text(hint, fontSize = 18.sp) } },
+        prefix = prefix,
+        shape = RoundedCornerShape(18.dp),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedTextColor = Color.White,
+            unfocusedTextColor = Color.White,
+            focusedBorderColor = VioletLight,
+            unfocusedBorderColor = Violet.copy(alpha = 0.7f),
+            focusedLabelColor = LabelColor,
+            unfocusedLabelColor = LabelColor,
+            focusedPlaceholderColor = SecondaryText,
+            unfocusedPlaceholderColor = SecondaryText,
+            focusedContainerColor = FieldFill,
+            unfocusedContainerColor = FieldFill,
+            cursorColor = Accent
+        )
+    )
+}
+
+/** Кнопка-таблетка с контурной рамкой и значком слева. */
+@Composable
+private fun PhotoButton(
     text: String,
     onClick: () -> Unit,
-    color: Color = Color.White
+    icon: @Composable () -> Unit
 ) {
-    Text(
-        text = text,
-        color = color,
-        fontSize = 13.sp,
-        fontWeight = FontWeight.Medium,
+    val shape = RoundedCornerShape(24.dp)
+    Row(
         modifier = Modifier
-            .glassSurface(corner = 16.dp)
+            .fillMaxWidth()
+            .height(48.dp)
+            .clip(shape)
+            .background(Color.Black.copy(alpha = 0.25f))
+            .border(1.dp, Violet.copy(alpha = 0.45f), shape)
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 9.dp)
-    )
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center
+    ) {
+        icon()
+        Spacer(modifier = Modifier.width(10.dp))
+        Text(
+            text = text,
+            color = Color.White,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1
+        )
+    }
+}
+
+/** Главная кнопка: фиолетовый градиент с мягким бликом сверху. */
+@Composable
+private fun SaveButton(enabled: Boolean, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(28.dp)
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(56.dp)
+            .clip(shape)
+            .background(
+                Brush.horizontalGradient(
+                    listOf(Color(0xFF7C3AED), Color(0xFF5B21D6), Color(0xFFA78BFA))
+                )
+            )
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color.White.copy(alpha = 0.18f), Color.Transparent),
+                    endY = 90f
+                )
+            )
+            .clickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = "Сохранить",
+            color = Color.White.copy(alpha = if (enabled) 1f else 0.4f),
+            fontSize = 17.sp,
+            fontWeight = FontWeight.Medium
+        )
+    }
 }
