@@ -12,14 +12,11 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
@@ -42,7 +39,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -129,7 +129,11 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
     // Трек, который правят, и трек, который собираются удалить с телефона.
     var editTarget by remember { mutableStateOf<Track?>(null) }
     var deleteTrackTarget by remember { mutableStateOf<Track?>(null) }
-    var selectedTab by remember { mutableIntStateOf(0) }
+    // Вкладки листаются пальцем и переключаются нажатием на значок внизу; обе дороги ведут
+    // в один pagerState, поэтому подсветка значка и заголовок всегда совпадают с экраном.
+    val pagerState = rememberPagerState(pageCount = { tabs.size })
+    val selectedTab = pagerState.currentPage
+    val tabScope = rememberCoroutineScope()
     val profile by viewModel.profile.collectAsStateWithLifecycle()
     val profileDetails by viewModel.profileDetails.collectAsStateWithLifecycle()
     var profileMenuOpen by rememberSaveable { mutableStateOf(false) }
@@ -289,7 +293,7 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
                     tabs.forEachIndexed { index, tab ->
                         NavigationBarItem(
                             selected = selectedTab == index,
-                            onClick = { selectedTab = index },
+                            onClick = { tabScope.launch { pagerState.animateScrollToPage(index) } },
                             icon = {
                                 when (index) {
                                     0 -> MusicTabIcon()
@@ -386,22 +390,13 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
                 }
             }
 
-            AnimatedContent(
-                targetState = selectedTab,
+            HorizontalPager(
+                state = pagerState,
                 modifier = Modifier.fillMaxSize(),
-                transitionSpec = {
-                    // Вкладка справа от текущей въезжает справа, слева: слева.
-                    val direction = if (targetState > initialState) {
-                        AnimatedContentTransitionScope.SlideDirection.Left
-                    } else {
-                        AnimatedContentTransitionScope.SlideDirection.Right
-                    }
-                    (slideIntoContainer(direction, tween(TabAnimationMs)) +
-                        fadeIn(tween(TabAnimationMs))) togetherWith
-                        (slideOutOfContainer(direction, tween(TabAnimationMs)) +
-                            fadeOut(tween(TabAnimationMs)))
-                },
-                label = "tabContent"
+                // Соседние вкладки держатся готовыми: свайп начинается без задержки,
+                // а прокрутка списка при возврате на соседнюю вкладку сохраняется.
+                beyondViewportPageCount = 1,
+                key = { it }
             ) { tab ->
                 when (tab) {
                     0 -> if (hasPermission) {
