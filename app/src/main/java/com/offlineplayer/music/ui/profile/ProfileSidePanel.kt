@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -29,6 +30,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -73,10 +75,14 @@ private val FieldFill = Color.Black.copy(alpha = 0.28f)
 /** Насколько нужно сдвинуть палец влево, чтобы панель закрылась свайпом. */
 private const val SwipeCloseDistancePx = 80f
 
+/** Доля ширины экрана, которую занимает панель. */
+private const val PanelWidthFraction = 0.74f
+
 /**
- * Панель редактирования профиля: плавно выезжает слева поверх приложения на всю ширину,
- * на том же фоне, что и остальные экраны. Закрывается крестиком, свайпом влево
- * или кнопкой «назад». Поля заполняются заново при каждом открытии.
+ * Панель редактирования профиля: плавно выезжает слева поверх приложения примерно на три
+ * четверти ширины, на том же фоне, что и остальные экраны. Остальной экран при этом
+ * плавно затемняется. Закрывается нажатием на затемнённую область, крестиком, свайпом
+ * влево или кнопкой «назад». Поля заполняются заново при каждом открытии.
  */
 @Composable
 fun ProfileSidePanel(
@@ -92,6 +98,24 @@ fun ProfileSidePanel(
     ) { uri -> if (uri != null) onPhotoPicked(uri) }
 
     Box(modifier = Modifier.fillMaxSize()) {
+        // Затемнение остального экрана: нажатие по нему закрывает панель.
+        AnimatedVisibility(
+            visible = visible,
+            enter = fadeIn(tween(300)),
+            exit = fadeOut(tween(240))
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.55f))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = onClose
+                    )
+            )
+        }
+
         AnimatedVisibility(
             visible = visible,
             enter = slideInHorizontally(tween(340, easing = FastOutSlowInEasing)) { -it } +
@@ -129,10 +153,13 @@ private fun PanelContent(
 
     Column(
         modifier = Modifier
-            .fillMaxSize()
+            .fillMaxHeight()
+            .fillMaxWidth(PanelWidthFraction)
+            .widthIn(max = 360.dp)
+            .clip(RoundedCornerShape(topEnd = 28.dp, bottomEnd = 28.dp))
             .background(Background)
             .appBackground()
-            // Панель закрывает весь экран: касания не должны доходить до вкладок под ней.
+            // Касания внутри панели не должны доходить до затемнения и закрывать её.
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -149,7 +176,7 @@ private fun PanelContent(
             .systemBarsPadding()
             .imePadding()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp, vertical = 20.dp)
+            .padding(horizontal = 20.dp, vertical = 20.dp)
     ) {
         // Шапка: надпись и заголовок слева, кнопка закрытия справа.
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -165,20 +192,20 @@ private fun PanelContent(
                 Text(
                     text = "Редактирование",
                     color = Color.White,
-                    fontSize = 28.sp,
+                    fontSize = 24.sp,
                     fontWeight = FontWeight.Medium
                 )
             }
             Box(
                 modifier = Modifier
-                    .size(48.dp)
+                    .size(44.dp)
                     .clip(CircleShape)
                     .background(Color.White.copy(alpha = 0.06f))
                     .border(1.dp, Violet.copy(alpha = 0.35f), CircleShape)
                     .clickable(onClick = onClose),
                 contentAlignment = Alignment.Center
             ) {
-                CloseIcon(color = Color.White, size = 22.dp)
+                CloseIcon(color = Color.White, size = 20.dp)
             }
         }
 
@@ -190,19 +217,19 @@ private fun PanelContent(
                 name = name,
                 avatarPath = profile.avatarPath,
                 avatarVersion = profile.avatarVersion,
-                size = 112.dp
+                size = 88.dp
             )
-            Spacer(modifier = Modifier.width(20.dp))
+            Spacer(modifier = Modifier.width(14.dp))
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 PhotoButton(text = "Сменить фото", onClick = onPickPhoto) {
-                    CameraIcon(color = Color.White, size = 22.dp)
+                    CameraIcon(color = Color.White, size = 20.dp)
                 }
                 if (profile.avatarPath != null) {
                     PhotoButton(text = "Удалить фото", onClick = onRemovePhoto) {
-                        TrashIcon(color = Color.White, size = 22.dp)
+                        TrashIcon(color = Color.White, size = 20.dp)
                     }
                 }
             }
@@ -222,7 +249,7 @@ private fun PanelContent(
             value = username,
             onValueChange = { username = cleanUsername(it) },
             label = "Имя пользователя",
-            prefix = { Text("@", color = Violet, fontSize = 18.sp) }
+            prefix = { Text("@", color = Violet, fontSize = 16.sp) }
         )
 
         Spacer(modifier = Modifier.height(18.dp))
@@ -261,9 +288,9 @@ private fun PanelField(
         modifier = modifier.fillMaxWidth(),
         singleLine = singleLine,
         maxLines = if (singleLine) 1 else 2,
-        textStyle = LocalTextStyle.current.copy(fontSize = 18.sp),
+        textStyle = LocalTextStyle.current.copy(fontSize = 16.sp),
         label = { Text(label) },
-        placeholder = placeholder?.let { hint -> { Text(hint, fontSize = 18.sp) } },
+        placeholder = placeholder?.let { hint -> { Text(hint, fontSize = 16.sp) } },
         prefix = prefix,
         shape = RoundedCornerShape(18.dp),
         colors = OutlinedTextFieldDefaults.colors(
@@ -293,21 +320,21 @@ private fun PhotoButton(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(48.dp)
+            .height(44.dp)
             .clip(shape)
             .background(Color.Black.copy(alpha = 0.25f))
             .border(1.dp, Violet.copy(alpha = 0.45f), shape)
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp),
+            .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center
     ) {
         icon()
-        Spacer(modifier = Modifier.width(10.dp))
+        Spacer(modifier = Modifier.width(8.dp))
         Text(
             text = text,
             color = Color.White,
-            fontSize = 14.sp,
+            fontSize = 13.sp,
             fontWeight = FontWeight.Medium,
             maxLines = 1
         )
@@ -321,7 +348,7 @@ private fun SaveButton(enabled: Boolean, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(56.dp)
+            .height(52.dp)
             .clip(shape)
             .background(
                 Brush.horizontalGradient(
@@ -340,7 +367,7 @@ private fun SaveButton(enabled: Boolean, onClick: () -> Unit) {
         Text(
             text = "Сохранить",
             color = Color.White.copy(alpha = if (enabled) 1f else 0.4f),
-            fontSize = 17.sp,
+            fontSize = 16.sp,
             fontWeight = FontWeight.Medium
         )
     }
