@@ -233,7 +233,7 @@ private fun DialogRow(
         }
         if (mark != null) {
             Spacer(modifier = Modifier.width(12.dp))
-            Text(text = mark, color = Accent, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text(text = mark, color = Accent, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }

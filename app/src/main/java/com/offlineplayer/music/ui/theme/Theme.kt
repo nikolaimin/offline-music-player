@@ -1,6 +1,7 @@
 package com.offlineplayer.music.ui.theme
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 
@@ -14,6 +15,7 @@ private val AppColorScheme = darkColorScheme(
 fun OfflinePlayerTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = AppColorScheme,
-        content = content
+        typography = AppTypography,
+        content = { ProvideTextStyle(BaseTextStyle, content) }
     )
 }

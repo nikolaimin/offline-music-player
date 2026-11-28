@@ -78,7 +78,7 @@ fun ProfileScreen(
                             text = "ПРОФИЛЬ",
                             color = Accent,
                             fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             letterSpacing = 2.sp,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.weight(1f)
@@ -107,7 +107,7 @@ fun ProfileScreen(
                             text = profile.name,
                             color = Color.White,
                             fontSize = 26.sp,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )

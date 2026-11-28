@@ -73,7 +73,7 @@ fun SplashScreen(onFinished: () -> Unit) {
                 color = Color.White,
                 fontFamily = TrackTitleFont,
                 fontSize = 44.sp,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 letterSpacing = 2.sp
             )
             Spacer(modifier = Modifier.height(10.dp))

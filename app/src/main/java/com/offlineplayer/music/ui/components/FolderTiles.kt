@@ -98,7 +98,7 @@ private fun FolderTile(
                     text = longestWord,
                     style = TextStyle(
                         fontFamily = TrackTitleFont,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Medium,
                         fontSize = size.sp
                     ),
                     softWrap = false,
@@ -123,7 +123,7 @@ private fun FolderTile(
                     .padding(horizontal = TextPadding),
                 color = Color.White,
                 fontFamily = TrackTitleFont,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Medium,
                 fontSize = fontSize.sp,
                 lineHeight = (fontSize * 1.25f).sp,
                 maxLines = 2,

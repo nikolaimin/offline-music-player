@@ -64,7 +64,7 @@ fun LibraryItem(
                 title,
                 color = if (isCurrent) Accent else Color.White,
                 fontFamily = TrackTitleFont,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Medium,
                 fontSize = 15.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis

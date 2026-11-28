@@ -113,7 +113,7 @@ fun MiniPlayer(
                     state.title,
                     color = Color.White,
                     fontFamily = TrackTitleFont,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.Medium,
                     fontSize = 14.sp,
                     style = TextStyle(shadow = TextOverImageShadow),
                     maxLines = 1,

@@ -89,7 +89,7 @@ fun UserAvatar(
                         text = name.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?",
                         color = Color.White,
                         fontSize = (size.value * 0.4f).sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
             }

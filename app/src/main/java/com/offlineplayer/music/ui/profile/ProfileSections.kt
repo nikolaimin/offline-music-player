@@ -45,6 +45,7 @@ import com.offlineplayer.music.ui.components.TrackCover
 import com.offlineplayer.music.ui.theme.Accent
 import com.offlineplayer.music.ui.theme.IconTile
 import com.offlineplayer.music.ui.theme.SecondaryText
+import com.offlineplayer.music.ui.theme.SecondaryFont
 import com.offlineplayer.music.ui.theme.TrackTitleFont
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -99,7 +100,7 @@ private fun SectionLabel(text: String, modifier: Modifier = Modifier) {
         modifier = modifier,
         color = Accent,
         fontSize = 12.sp,
-        fontWeight = FontWeight.Bold,
+        fontWeight = FontWeight.SemiBold,
         letterSpacing = 2.sp
     )
 }
@@ -167,7 +168,7 @@ private fun StatCard(icon: String, value: Int, label: String, modifier: Modifier
                 text = shownValue.toString(),
                 color = Color.White,
                 fontFamily = TrackTitleFont,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.Medium,
                 fontSize = 24.sp,
                 maxLines = 1
             )
@@ -266,7 +267,7 @@ private fun ProfileTrackRow(
                 text = lead,
                 color = Accent,
                 fontFamily = TrackTitleFont,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.Medium,
                 fontSize = 14.sp,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.width(22.dp)
@@ -280,7 +281,7 @@ private fun ProfileTrackRow(
                 text = track.title,
                 color = Color.White,
                 fontFamily = TrackTitleFont,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Medium,
                 fontSize = 14.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -298,8 +299,9 @@ private fun ProfileTrackRow(
         Text(
             text = trailing,
             color = trailingColor,
+            fontFamily = SecondaryFont,
             fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Medium,
             maxLines = 1
         )
     }
@@ -393,7 +395,7 @@ private fun FavoriteCard(
                 text = name,
                 color = Color.White,
                 fontFamily = TrackTitleFont,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Medium,
                 fontSize = 14.sp,
                 textAlign = TextAlign.Center,
                 maxLines = 2,
@@ -471,7 +473,7 @@ private fun AchievementCard(item: AchievementUi) {
                 text = achievement.icon,
                 color = if (unlocked) Color(0xFF1A1030) else SecondaryText,
                 fontSize = 20.sp,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.SemiBold
             )
         }
 
@@ -482,7 +484,7 @@ private fun AchievementCard(item: AchievementUi) {
                 text = achievement.title,
                 color = Color.White,
                 fontFamily = TrackTitleFont,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Medium,
                 fontSize = 14.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis

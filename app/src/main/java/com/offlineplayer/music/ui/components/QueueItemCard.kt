@@ -104,7 +104,7 @@ fun QueueItemCard(
                 text = title,
                 color = if (isCurrent) Color.White else Color.White.copy(alpha = 0.92f),
                 fontFamily = TrackTitleFont,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Medium,
                 fontSize = 15.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis

@@ -62,6 +62,7 @@ import com.offlineplayer.music.ui.components.appBackground
 import com.offlineplayer.music.ui.theme.Accent
 import com.offlineplayer.music.ui.theme.Background
 import com.offlineplayer.music.ui.theme.CardColor
+import com.offlineplayer.music.ui.theme.SecondaryFont
 import com.offlineplayer.music.ui.theme.SecondaryText
 import com.offlineplayer.music.ui.theme.TrackTitleFont
 import com.offlineplayer.music.ui.util.formatDuration
@@ -124,7 +125,7 @@ fun NowPlayingScreen(
                 text = "СЕЙЧАС ИГРАЕТ",
                 color = Accent,
                 fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
                 letterSpacing = 2.sp,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.weight(1f)
@@ -203,7 +204,7 @@ fun NowPlayingScreen(
                     color = Color.White,
                     fontFamily = TrackTitleFont,
                     fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -254,9 +255,9 @@ fun NowPlayingScreen(
             )
         )
         Row(modifier = Modifier.fillMaxWidth()) {
-            Text(formatDuration(shownValue.toLong()), color = SecondaryText, fontSize = 12.sp)
+            Text(formatDuration(shownValue.toLong()), color = SecondaryText, fontFamily = SecondaryFont, fontSize = 12.sp)
             Spacer(modifier = Modifier.weight(1f))
-            Text(formatDuration(duration), color = SecondaryText, fontSize = 12.sp)
+            Text(formatDuration(duration), color = SecondaryText, fontFamily = SecondaryFont, fontSize = 12.sp)
         }
 
         Spacer(modifier = Modifier.height(16.dp))

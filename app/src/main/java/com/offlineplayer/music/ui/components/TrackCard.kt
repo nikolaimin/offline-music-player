@@ -47,6 +47,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.offlineplayer.music.ui.theme.Accent
+import com.offlineplayer.music.ui.theme.SecondaryFont
 import com.offlineplayer.music.ui.theme.SecondaryText
 import com.offlineplayer.music.ui.theme.TrackTitleFont
 
@@ -139,7 +140,7 @@ fun TrackCard(
                     text = title,
                     color = Color.White,
                     fontFamily = TrackTitleFont,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.Medium,
                     fontSize = 14.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -157,7 +158,7 @@ fun TrackCard(
         }
 
         Spacer(modifier = Modifier.width(10.dp))
-        Text(text = duration, color = SecondaryText, fontSize = 12.sp)
+        Text(text = duration, color = SecondaryText, fontFamily = SecondaryFont, fontSize = 12.sp)
         Spacer(modifier = Modifier.width(2.dp))
 
         Box {
