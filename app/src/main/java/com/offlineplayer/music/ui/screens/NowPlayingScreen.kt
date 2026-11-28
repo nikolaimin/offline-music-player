@@ -54,7 +54,10 @@ import androidx.media3.common.Player
 import com.offlineplayer.music.playback.PlayerState
 import com.offlineplayer.music.playback.QueueState
 import com.offlineplayer.music.ui.components.Artwork
+import com.offlineplayer.music.ui.components.FastForwardIcon
+import com.offlineplayer.music.ui.components.PlayPauseIcon
 import com.offlineplayer.music.ui.components.QueueItemCard
+import com.offlineplayer.music.ui.components.RewindIcon
 import com.offlineplayer.music.ui.components.appBackground
 import com.offlineplayer.music.ui.theme.Accent
 import com.offlineplayer.music.ui.theme.Background
@@ -271,7 +274,7 @@ fun NowPlayingScreen(
                 tint = if (state.shuffle) Accent else SecondaryText,
                 onClick = onToggleShuffle
             )
-            RoundButton(text = "⏮", size = 52.dp, textSize = 24, onClick = onPrevious)
+            IconRoundButton(size = 52.dp, onClick = onPrevious) { RewindIcon(size = 28.dp) }
 
             Box(
                 modifier = Modifier
@@ -281,15 +284,10 @@ fun NowPlayingScreen(
                     .clickable(onClick = onTogglePlay),
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    if (state.isPlaying) "❚❚" else "▶",
-                    color = Color.Black,
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                PlayPauseIcon(isPlaying = state.isPlaying, color = Color.Black, size = 30.dp)
             }
 
-            RoundButton(text = "⏭", size = 52.dp, textSize = 24, onClick = onNext)
+            IconRoundButton(size = 52.dp, onClick = onNext) { FastForwardIcon(size = 28.dp) }
             RoundButton(
                 text = if (state.repeatMode == Player.REPEAT_MODE_ONE) "↻1" else "↻",
                 size = 48.dp,
@@ -300,6 +298,24 @@ fun NowPlayingScreen(
         }
 
         Spacer(modifier = Modifier.height(24.dp))
+    }
+}
+
+/** Круглая кнопка с нарисованной иконкой внутри. */
+@Composable
+private fun IconRoundButton(
+    size: Dp,
+    onClick: () -> Unit,
+    content: @Composable () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .size(size)
+            .clip(CircleShape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        content()
     }
 }
 

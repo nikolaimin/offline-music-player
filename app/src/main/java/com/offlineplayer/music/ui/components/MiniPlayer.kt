@@ -146,12 +146,7 @@ fun MiniPlayer(
                     .clickable(onClick = onTogglePlay),
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    if (state.isPlaying) "❚❚" else "▶",
-                    color = Color.Black,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                PlayPauseIcon(isPlaying = state.isPlaying, color = Color.Black, size = 20.dp)
             }
 
             Box(
@@ -161,7 +156,7 @@ fun MiniPlayer(
                     .clickable(onClick = onNext),
                 contentAlignment = Alignment.Center
             ) {
-                Text("⏭", color = Color.White, fontSize = 20.sp)
+                FastForwardIcon(size = 24.dp)
             }
         }
     }
