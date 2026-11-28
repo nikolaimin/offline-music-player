@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import com.offlineplayer.music.ui.components.appBackground
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
@@ -33,8 +32,9 @@ import kotlinx.coroutines.delay
 private const val SplashDurationMs = 2000L
 
 /**
- * Заставка с логотипом и названием Planix. Фон — тот же гладкий градиент, что и в приложении,
- * логотип и текст рисуются поверх.
+ * Заставка с логотипом и названием Planix. Фон — облегчённая картинка без мелких
+ * декоративных элементов (res/drawable-nodpi/app_background.webp), логотип и текст
+ * рисуются поверх, поэтому заставка быстро открывается даже на слабых устройствах.
  */
 @Composable
 fun SplashScreen(onFinished: () -> Unit) {
@@ -49,8 +49,14 @@ fun SplashScreen(onFinished: () -> Unit) {
         modifier = Modifier
             .fillMaxSize()
             .background(Background)
-            .appBackground()
     ) {
+        Image(
+            painter = painterResource(R.drawable.app_background),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
+        )
+
         Column(
             modifier = Modifier.fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally,
