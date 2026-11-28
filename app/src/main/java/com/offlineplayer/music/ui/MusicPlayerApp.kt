@@ -72,6 +72,9 @@ import com.offlineplayer.music.ui.components.SearchField
 import com.offlineplayer.music.ui.components.SearchIcon
 import com.offlineplayer.music.ui.components.SectionTitle
 import com.offlineplayer.music.ui.components.TrackEditDialog
+import com.offlineplayer.music.ui.components.FavoriteTabIcon
+import com.offlineplayer.music.ui.components.MusicTabIcon
+import com.offlineplayer.music.ui.components.PlaylistTabIcon
 import com.offlineplayer.music.ui.components.UserIcon
 import com.offlineplayer.music.ui.components.appBackground
 import com.offlineplayer.music.ui.profile.ProfileSidePanel
@@ -288,9 +291,14 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
                             selected = selectedTab == index,
                             onClick = { selectedTab = index },
                             icon = {
-                                if (index == ProfileTab) UserIcon() else Text(tab.icon, fontSize = 20.sp)
+                                when (index) {
+                                    0 -> MusicTabIcon()
+                                    1 -> PlaylistTabIcon()
+                                    2 -> FavoriteTabIcon()
+                                    else -> UserIcon(size = 30.dp)
+                                }
                             },
-                            label = { Text(tab.title) }
+                            alwaysShowLabel = false
                         )
                     }
                 }
