@@ -125,7 +125,7 @@ fun NowPlayingScreen(
                 text = "СЕЙЧАС ИГРАЕТ",
                 color = Accent,
                 fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Medium,
                 letterSpacing = 2.sp,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.weight(1f)
@@ -204,7 +204,7 @@ fun NowPlayingScreen(
                     color = Color.White,
                     fontFamily = TrackTitleFont,
                     fontSize = 24.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.Medium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -212,7 +212,7 @@ fun NowPlayingScreen(
                 Text(
                     text = listOf(state.artist, state.album).filter { it.isNotBlank() }.joinToString(" • "),
                     color = SecondaryText,
-                    fontSize = 14.sp,
+                    fontSize = 13.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )

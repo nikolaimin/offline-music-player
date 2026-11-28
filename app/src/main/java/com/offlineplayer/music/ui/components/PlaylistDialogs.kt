@@ -217,7 +217,7 @@ private fun DialogRow(
                 text = title,
                 color = if (highlight) Accent else Color.White,
                 fontSize = 16.sp,
-                fontWeight = if (highlight) FontWeight.SemiBold else FontWeight.Normal,
+                fontWeight = if (highlight) FontWeight.Medium else FontWeight.Normal,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )

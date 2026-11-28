@@ -25,6 +25,7 @@ import com.offlineplayer.music.ui.theme.Accent
 import com.offlineplayer.music.ui.theme.CardColor
 import com.offlineplayer.music.ui.theme.IconTile
 import com.offlineplayer.music.ui.theme.SecondaryText
+import com.offlineplayer.music.ui.theme.SecondaryFont
 import com.offlineplayer.music.ui.theme.TrackTitleFont
 
 /** Простая строка списка (используется в очереди воспроизведения). */
@@ -72,6 +73,7 @@ fun LibraryItem(
             Text(
                 subtitle,
                 color = SecondaryText,
+                fontFamily = SecondaryFont,
                 fontSize = 12.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -80,7 +82,7 @@ fun LibraryItem(
 
         if (trailing != null) {
             Spacer(modifier = Modifier.width(12.dp))
-            Text(trailing, color = SecondaryText, fontSize = 12.sp)
+            Text(trailing, color = SecondaryText, fontFamily = SecondaryFont, fontSize = 12.sp)
         }
     }
 }

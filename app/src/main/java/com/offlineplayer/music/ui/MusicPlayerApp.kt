@@ -330,7 +330,7 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
                                 text = "PLANIX",
                                 color = Accent,
                                 fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
+                                fontWeight = FontWeight.Medium,
                                 letterSpacing = 2.sp
                             )
 
@@ -339,7 +339,7 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
                             Text(
                                 text = tabs[selectedTab].title,
                                 color = Color.White,
-                                fontSize = 30.sp,
+                                fontSize = 28.sp,
                                 fontWeight = FontWeight.Medium
                             )
                         }

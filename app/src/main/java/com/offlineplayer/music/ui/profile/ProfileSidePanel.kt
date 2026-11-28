@@ -170,7 +170,7 @@ private fun PanelContent(
                     text = "ПРОФИЛЬ",
                     color = Accent,
                     fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.Medium,
                     letterSpacing = 2.sp
                 )
                 Spacer(modifier = Modifier.height(4.dp))
@@ -178,7 +178,7 @@ private fun PanelContent(
                     text = "Редактирование",
                     color = Color.White,
                     fontSize = 22.sp,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.Medium
                 )
             }
             Box(
@@ -263,7 +263,7 @@ private fun PanelContent(
                 text = "Сохранить",
                 color = Color.Black,
                 fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.Medium
             )
         }
     }

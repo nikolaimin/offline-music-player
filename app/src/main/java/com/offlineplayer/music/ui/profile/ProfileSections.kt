@@ -100,7 +100,7 @@ private fun SectionLabel(text: String, modifier: Modifier = Modifier) {
         modifier = modifier,
         color = Accent,
         fontSize = 12.sp,
-        fontWeight = FontWeight.SemiBold,
+        fontWeight = FontWeight.Medium,
         letterSpacing = 2.sp
     )
 }
@@ -290,7 +290,7 @@ private fun ProfileTrackRow(
             Text(
                 text = track.artist,
                 color = SecondaryText,
-                fontSize = 12.sp,
+                fontSize = 13.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -416,8 +416,9 @@ private fun FavoriteCard(
             Text(
                 text = timesText(plays),
                 color = Accent,
+                fontFamily = SecondaryFont,
                 fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.Medium
             )
         }
     }
@@ -433,7 +434,9 @@ private fun AchievementsSection(items: List<AchievementUi>) {
             Text(
                 text = "${items.count { it.unlockedAtMs != null }} из ${items.size}",
                 color = SecondaryText,
-                fontSize = 12.sp
+                fontFamily = SecondaryFont,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium
             )
         }
         Spacer(modifier = Modifier.height(12.dp))
@@ -502,8 +505,9 @@ private fun AchievementCard(item: AchievementUi) {
                 Text(
                     text = "Получено · ${formatDate(item.unlockedAtMs ?: 0L)}",
                     color = Accent,
+                    fontFamily = SecondaryFont,
                     fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.Medium
                 )
             } else {
                 ProgressBar(progress = item.progress, target = achievement.target)
@@ -537,7 +541,13 @@ private fun ProgressBar(progress: Int, target: Int) {
             )
         }
         Spacer(modifier = Modifier.width(10.dp))
-        Text(text = "$progress / $target", color = SecondaryText, fontSize = 11.sp)
+        Text(
+            text = "$progress / $target",
+            color = SecondaryText,
+            fontFamily = SecondaryFont,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Medium
+        )
     }
 }
 

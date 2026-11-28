@@ -105,7 +105,7 @@ fun QueueItemCard(
                 color = if (isCurrent) Color.White else Color.White.copy(alpha = 0.92f),
                 fontFamily = TrackTitleFont,
                 fontWeight = FontWeight.Medium,
-                fontSize = 15.sp,
+                fontSize = 16.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -113,7 +113,7 @@ fun QueueItemCard(
             Text(
                 text = artist,
                 color = if (isCurrent) Accent else SecondaryText,
-                fontSize = 12.sp,
+                fontSize = 13.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )

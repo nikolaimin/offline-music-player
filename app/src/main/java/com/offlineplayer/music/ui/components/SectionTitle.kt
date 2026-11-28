@@ -14,7 +14,7 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
         text = text,
         modifier = modifier,
         color = Color.White,
-        fontSize = 19.sp,
-        fontWeight = FontWeight.SemiBold
+        fontSize = 22.sp,
+        fontWeight = FontWeight.Medium
     )
 }

@@ -35,7 +35,7 @@ fun PermissionScreen(
             text = "Нужен доступ к музыке",
             color = Color.White,
             fontSize = 18.sp,
-            fontWeight = FontWeight.SemiBold
+            fontWeight = FontWeight.Medium
         )
 
         Spacer(modifier = Modifier.height(10.dp))

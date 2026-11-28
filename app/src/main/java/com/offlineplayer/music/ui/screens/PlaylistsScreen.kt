@@ -50,6 +50,7 @@ import com.offlineplayer.music.ui.components.TrackCover
 import com.offlineplayer.music.ui.components.drawCardBackground
 import com.offlineplayer.music.ui.theme.Accent
 import com.offlineplayer.music.ui.theme.SecondaryText
+import com.offlineplayer.music.ui.theme.SecondaryFont
 import com.offlineplayer.music.ui.theme.TrackTitleFont
 import com.offlineplayer.music.ui.util.tracksCountText
 
@@ -123,7 +124,7 @@ fun HeaderPillButton(text: String, onClick: () -> Unit) {
             .padding(horizontal = 14.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(text = text, color = Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        Text(text = text, color = Accent, fontSize = 13.sp, fontWeight = FontWeight.Medium)
     }
 }
 
@@ -179,6 +180,7 @@ private fun PlaylistCard(
             Text(
                 text = tracksCountText(playlist.trackCount),
                 color = SecondaryText,
+                fontFamily = SecondaryFont,
                 fontSize = 12.sp
             )
         }
