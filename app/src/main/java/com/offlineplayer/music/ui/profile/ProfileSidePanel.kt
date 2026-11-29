@@ -1,6 +1,8 @@
 package com.offlineplayer.music.ui.profile
 
 import android.net.Uri
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -35,11 +37,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,6 +55,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -97,6 +103,62 @@ fun ProfileSidePanel(
         ActivityResultContracts.PickVisualMedia()
     ) { uri -> if (uri != null) onPhotoPicked(uri) }
 
+    val context = LocalContext.current
+    var name by remember { mutableStateOf(profile.name) }
+    var username by remember { mutableStateOf(profile.username) }
+    var status by remember { mutableStateOf(profile.status) }
+    var confirmExit by remember { mutableStateOf(false) }
+
+    // Поля заполняются заново при каждом открытии панели.
+    LaunchedEffect(visible) {
+        if (visible) {
+            name = profile.name
+            username = profile.username
+            status = profile.status
+            confirmExit = false
+        }
+    }
+
+    val canSave = name.isNotBlank() && username.isNotBlank()
+    val dirty = name != profile.name || username != profile.username || status != profile.status
+
+    fun save() {
+        onSave(name, username, status)
+        Toast.makeText(context, "Профиль сохранён", Toast.LENGTH_SHORT).show()
+        confirmExit = false
+        onClose()
+    }
+
+    // Любое закрытие (затемнение, крестик, свайп, «назад») проходит через эту проверку.
+    val requestClose = { if (dirty) confirmExit = true else onClose() }
+
+    BackHandler(enabled = visible) { requestClose() }
+
+    if (confirmExit) {
+        AlertDialog(
+            onDismissRequest = { confirmExit = false },
+            containerColor = Color(0xFF1D1D25),
+            title = { Text("Сохранить изменения?", color = Color.White) },
+            text = {
+                Text(
+                    "Вы изменили данные профиля. Сохранить их перед выходом?",
+                    color = SecondaryText
+                )
+            },
+            confirmButton = {
+                TextButton(enabled = canSave, onClick = { save() }) {
+                    Text("Сохранить", color = if (canSave) VioletLight else SecondaryText)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    confirmExit = false
+                    onClose()
+                }) { Text("Не сохранять", color = Color.White) }
+            }
+        )
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
         // Затемнение остального экрана: нажатие по нему закрывает панель.
         AnimatedVisibility(
@@ -111,7 +173,7 @@ fun ProfileSidePanel(
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
-                        onClick = onClose
+                        onClick = requestClose
                     )
             )
         }
@@ -125,8 +187,15 @@ fun ProfileSidePanel(
         ) {
             PanelContent(
                 profile = profile,
-                onClose = onClose,
-                onSave = onSave,
+                name = name,
+                username = username,
+                status = status,
+                canSave = canSave,
+                onNameChange = { name = it.take(MaxProfileNameLength) },
+                onUsernameChange = { username = cleanUsername(it) },
+                onStatusChange = { status = it.take(MaxStatusLength) },
+                onClose = requestClose,
+                onSave = { save() },
                 onPickPhoto = {
                     photoPicker.launch(
                         PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
@@ -141,16 +210,18 @@ fun ProfileSidePanel(
 @Composable
 private fun PanelContent(
     profile: Profile,
+    name: String,
+    username: String,
+    status: String,
+    canSave: Boolean,
+    onNameChange: (String) -> Unit,
+    onUsernameChange: (String) -> Unit,
+    onStatusChange: (String) -> Unit,
     onClose: () -> Unit,
-    onSave: (name: String, username: String, status: String) -> Unit,
+    onSave: () -> Unit,
     onPickPhoto: () -> Unit,
     onRemovePhoto: () -> Unit
 ) {
-    var name by remember { mutableStateOf(profile.name) }
-    var username by remember { mutableStateOf(profile.username) }
-    var status by remember { mutableStateOf(profile.status) }
-    val canSave = name.isNotBlank() && username.isNotBlank()
-
     Column(
         modifier = Modifier
             .fillMaxHeight()
@@ -239,7 +310,7 @@ private fun PanelContent(
 
         PanelField(
             value = name,
-            onValueChange = { name = it.take(MaxProfileNameLength) },
+            onValueChange = onNameChange,
             label = "Имя"
         )
 
@@ -247,7 +318,7 @@ private fun PanelContent(
 
         PanelField(
             value = username,
-            onValueChange = { username = cleanUsername(it) },
+            onValueChange = onUsernameChange,
             label = "Имя пользователя",
             prefix = { Text("@", color = Violet, fontSize = 16.sp) }
         )
@@ -256,7 +327,7 @@ private fun PanelContent(
 
         PanelField(
             value = status,
-            onValueChange = { status = it.take(MaxStatusLength) },
+            onValueChange = onStatusChange,
             label = "Статус",
             placeholder = "Статус",
             singleLine = false
@@ -264,10 +335,7 @@ private fun PanelContent(
 
         Spacer(modifier = Modifier.height(28.dp))
 
-        SaveButton(enabled = canSave) {
-            onSave(name, username, status)
-            onClose()
-        }
+        SaveButton(enabled = canSave, onClick = onSave)
     }
 }
 

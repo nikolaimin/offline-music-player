@@ -272,9 +272,6 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
     // «Назад» сворачивает поиск.
     BackHandler(enabled = searchOpen && !playerVisible) { closeSearch() }
 
-    // «Назад» закрывает боковую панель профиля.
-    BackHandler(enabled = profileMenuOpen && !playerVisible) { profileMenuOpen = false }
-
     Box(modifier = Modifier.fillMaxSize()) {
 
     Scaffold(
