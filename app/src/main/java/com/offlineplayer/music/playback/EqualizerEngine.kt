@@ -1,0 +1,203 @@
+package com.offlineplayer.music.playback
+
+import android.content.Context
+import android.media.audiofx.Equalizer
+import android.util.Log
+import androidx.media3.common.C
+import com.offlineplayer.music.data.CustomPreset
+import com.offlineplayer.music.data.EqualizerStore
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlin.math.ln
+import kotlin.math.roundToInt
+
+/** Готовая настройка: усиление в децибелах на пяти опорных частотах [PresetReferenceHz]. */
+data class EqualizerPreset(val title: String, val gainsDb: List<Float>)
+
+/** Опорные частоты пресетов. На устройстве полос может быть другое число: значения пересчитываются. */
+private val PresetReferenceHz = listOf(60f, 230f, 910f, 3600f, 14000f)
+
+val EqualizerPresets = listOf(
+    EqualizerPreset("Normal", listOf(0f, 0f, 0f, 0f, 0f)),
+    EqualizerPreset("Bass Boost", listOf(6f, 4f, 1f, 0f, 0f)),
+    EqualizerPreset("Classical", listOf(4f, 3f, -2f, 3f, 4f)),
+    EqualizerPreset("Dance", listOf(5f, 3f, 0f, 2f, 4f)),
+    EqualizerPreset("Electronic", listOf(5f, 2f, -1f, 3f, 4f)),
+    EqualizerPreset("Hip-Hop", listOf(5f, 4f, 0f, 1f, 3f)),
+    EqualizerPreset("Rock", listOf(5f, 3f, -1f, 3f, 5f)),
+    EqualizerPreset("Pop", listOf(-1f, 2f, 4f, 2f, -1f)),
+    EqualizerPreset("Jazz", listOf(3f, 2f, -2f, 2f, 4f))
+)
+
+data class EqualizerState(
+    /** false, если на этом телефоне эквалайзер недоступен или плеер ещё не готов. */
+    val available: Boolean = false,
+    val enabled: Boolean = false,
+    /** Центральные частоты полос, Гц. */
+    val bandFreqsHz: List<Int> = emptyList(),
+    val minLevelMb: Int = -1500,
+    val maxLevelMb: Int = 1500,
+    /** Текущие уровни полос, милли-децибелы. */
+    val levelsMb: List<Int> = emptyList(),
+    /** Номер пресета в [EqualizerPresets] или [CustomPreset]. */
+    val preset: Int = 0
+)
+
+/**
+ * Системный эквалайзер Android, подключённый к аудиосессии плеера.
+ * Сервис воспроизведения вызывает [attach] и [release], интерфейс меняет настройки.
+ * Сервис и интерфейс работают в одном процессе, поэтому достаточно общего объекта.
+ */
+object EqualizerEngine {
+
+    private const val Tag = "EqualizerEngine"
+
+    private var store: EqualizerStore? = null
+    private var equalizer: Equalizer? = null
+
+    private val _state = MutableStateFlow(EqualizerState())
+    val state: StateFlow<EqualizerState> = _state.asStateFlow()
+
+    fun init(context: Context) {
+        if (store == null) store = EqualizerStore(context.applicationContext)
+    }
+
+    /** Подключает эквалайзер к аудиосессии плеера и применяет сохранённые настройки. */
+    fun attach(audioSessionId: Int) {
+        releaseEffect()
+        // 0 — общий микс системы: на него эффект вешать нельзя.
+        if (audioSessionId == C.AUDIO_SESSION_ID_UNSET || audioSessionId == 0) {
+            _state.value = EqualizerState(available = false)
+            return
+        }
+
+        try {
+            val eq = Equalizer(0, audioSessionId)
+            val bands = eq.numberOfBands.toInt()
+            val range = eq.bandLevelRange
+            val min = range[0].toInt()
+            val max = range[1].toInt()
+            val freqs = (0 until bands).map { eq.getCenterFreq(it.toShort()) / 1000 }
+
+            val saved = store?.load()
+            val savedPreset = saved?.preset ?: 0
+            // Свои уровни годятся, только если число полос то же, что при сохранении.
+            val customUsable = savedPreset == CustomPreset && saved != null && saved.levelsMb.size == bands
+            val storedPreset = when {
+                customUsable -> CustomPreset
+                savedPreset in EqualizerPresets.indices -> savedPreset
+                else -> 0
+            }
+            val levels = if (customUsable && saved != null) {
+                saved.levelsMb.map { it.coerceIn(min, max) }
+            } else {
+                levelsForPreset(storedPreset, freqs, min, max)
+            }
+
+            levels.forEachIndexed { band, level -> eq.setBandLevel(band.toShort(), level.toShort()) }
+            eq.setEnabled(saved?.enabled ?: false)
+
+            equalizer = eq
+            _state.value = EqualizerState(
+                available = true,
+                enabled = eq.enabled,
+                bandFreqsHz = freqs,
+                minLevelMb = min,
+                maxLevelMb = max,
+                levelsMb = levels,
+                preset = storedPreset
+            )
+        } catch (e: Exception) {
+            // На части телефонов эффект недоступен: приложение продолжает работать без него.
+            Log.e(Tag, "Эквалайзер недоступен", e)
+            equalizer = null
+            _state.value = EqualizerState(available = false)
+        }
+    }
+
+    /** Отключает эквалайзер от плеера (при остановке сервиса). */
+    fun release() {
+        releaseEffect()
+        _state.value = _state.value.copy(available = false)
+    }
+
+    fun setEnabled(enabled: Boolean) {
+        val eq = equalizer ?: return
+        try {
+            eq.setEnabled(enabled)
+            _state.value = _state.value.copy(enabled = eq.enabled)
+            persist()
+        } catch (e: Exception) {
+            Log.e(Tag, "Не удалось переключить эквалайзер", e)
+        }
+    }
+
+    fun selectPreset(index: Int) {
+        val eq = equalizer ?: return
+        val current = _state.value
+        if (index !in EqualizerPresets.indices) return
+
+        val levels = levelsForPreset(index, current.bandFreqsHz, current.minLevelMb, current.maxLevelMb)
+        try {
+            levels.forEachIndexed { band, level -> eq.setBandLevel(band.toShort(), level.toShort()) }
+            _state.value = current.copy(levelsMb = levels, preset = index)
+            persist()
+        } catch (e: Exception) {
+            Log.e(Tag, "Не удалось применить пресет", e)
+        }
+    }
+
+    /** Меняет одну полосу. Во время перетаскивания не сохраняет: после жеста вызывается [commit]. */
+    fun setBandLevel(band: Int, levelMb: Int) {
+        val eq = equalizer ?: return
+        val current = _state.value
+        if (band !in current.levelsMb.indices) return
+
+        val level = levelMb.coerceIn(current.minLevelMb, current.maxLevelMb)
+        try {
+            eq.setBandLevel(band.toShort(), level.toShort())
+            val levels = current.levelsMb.toMutableList().also { it[band] = level }
+            _state.value = current.copy(levelsMb = levels, preset = CustomPreset)
+        } catch (e: Exception) {
+            Log.e(Tag, "Не удалось изменить полосу", e)
+        }
+    }
+
+    /** Сохраняет текущие настройки (после окончания перетаскивания полосы). */
+    fun commit() = persist()
+
+    fun reset() = selectPreset(0)
+
+    private fun persist() {
+        val s = _state.value
+        store?.save(s.enabled, s.preset, s.levelsMb)
+    }
+
+    private fun releaseEffect() {
+        try {
+            equalizer?.release()
+        } catch (e: Exception) {
+            Log.e(Tag, "Не удалось освободить эквалайзер", e)
+        }
+        equalizer = null
+    }
+
+    /** Уровни полос для пресета: усиление между опорными частотами считается по логарифму частоты. */
+    private fun levelsForPreset(index: Int, freqsHz: List<Int>, min: Int, max: Int): List<Int> {
+        val gains = EqualizerPresets[index].gainsDb
+        return freqsHz.map { hz ->
+            (gainAt(hz.toFloat(), gains) * 100f).roundToInt().coerceIn(min, max)
+        }
+    }
+
+    private fun gainAt(freqHz: Float, gains: List<Float>): Float {
+        val refs = PresetReferenceHz
+        if (freqHz <= refs.first()) return gains.first()
+        if (freqHz >= refs.last()) return gains.last()
+
+        val i = refs.indexOfLast { it <= freqHz }
+        val t = (ln(freqHz) - ln(refs[i])) / (ln(refs[i + 1]) - ln(refs[i]))
+        return gains[i] + (gains[i + 1] - gains[i]) * t
+    }
+}

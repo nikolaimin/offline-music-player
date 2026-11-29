@@ -21,6 +21,8 @@ import com.offlineplayer.music.data.PlaylistSort
 import com.offlineplayer.music.data.SortStore
 import com.offlineplayer.music.data.TrackEditStore
 import com.offlineplayer.music.data.TrackSort
+import com.offlineplayer.music.playback.EqualizerEngine
+import com.offlineplayer.music.playback.EqualizerState
 import com.offlineplayer.music.playback.PlayerConnection
 import com.offlineplayer.music.playback.PlayerState
 import com.offlineplayer.music.playback.QueueState
@@ -516,6 +518,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val index = list.indexOfFirst { it.id == track.id }
         if (index >= 0) playerConnection.playTracks(list, index)
     }
+
+    // Эквалайзер: состояние общее с сервисом воспроизведения (он подключает эффект к плееру).
+    val equalizerState: StateFlow<EqualizerState> = EqualizerEngine.state
+
+    init {
+        EqualizerEngine.init(application)
+    }
+
+    fun setEqualizerEnabled(enabled: Boolean) = EqualizerEngine.setEnabled(enabled)
+
+    fun selectEqualizerPreset(index: Int) = EqualizerEngine.selectPreset(index)
+
+    fun setEqualizerBand(band: Int, levelMb: Int) = EqualizerEngine.setBandLevel(band, levelMb)
+
+    fun commitEqualizer() = EqualizerEngine.commit()
+
+    fun resetEqualizer() = EqualizerEngine.reset()
 
     fun togglePlayPause() = playerConnection.togglePlayPause()
 

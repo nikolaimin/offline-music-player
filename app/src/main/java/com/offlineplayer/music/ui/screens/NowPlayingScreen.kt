@@ -54,6 +54,7 @@ import androidx.media3.common.Player
 import com.offlineplayer.music.playback.PlayerState
 import com.offlineplayer.music.playback.QueueState
 import com.offlineplayer.music.ui.components.Artwork
+import com.offlineplayer.music.ui.components.EqualizerIcon
 import com.offlineplayer.music.ui.components.FastForwardIcon
 import com.offlineplayer.music.ui.components.PlayPauseIcon
 import com.offlineplayer.music.ui.components.QueueItemCard
@@ -86,7 +87,9 @@ fun NowPlayingScreen(
     onCycleRepeat: () -> Unit,
     onQueueItemClick: (Int) -> Unit,
     isFavorite: Boolean = false,
-    onToggleFavorite: () -> Unit = {}
+    onToggleFavorite: () -> Unit = {},
+    equalizerEnabled: Boolean = false,
+    onOpenEqualizer: () -> Unit = {}
 ) {
     var showQueue by remember { mutableStateOf(false) }
     var position by remember { mutableLongStateOf(0L) }
@@ -218,6 +221,14 @@ fun NowPlayingScreen(
                 )
             }
 
+            // Открыть эквалайзер; подсвечен, пока эквалайзер включён.
+            IconRoundButton(size = 48.dp, onClick = onOpenEqualizer) {
+                EqualizerIcon(
+                    color = if (equalizerEnabled) Accent else SecondaryText,
+                    size = 26.dp
+                )
+            }
+
             // Добавить текущий трек в избранное или убрать из него.
             RoundButton(
                 text = "♥",
@@ -321,7 +332,7 @@ private fun IconRoundButton(
 }
 
 @Composable
-private fun RoundButton(
+internal fun RoundButton(
     text: String,
     size: Dp,
     textSize: Int,
