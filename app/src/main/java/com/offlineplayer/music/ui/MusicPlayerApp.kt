@@ -62,6 +62,8 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.offlineplayer.music.data.Track
+import com.offlineplayer.music.data.TrackSort
+import com.offlineplayer.music.ui.components.SortMenuButton
 import com.offlineplayer.music.ui.components.LibraryFolder
 import com.offlineplayer.music.ui.components.AddToPlaylistDialog
 import com.offlineplayer.music.ui.components.MiniPlayer
@@ -536,6 +538,13 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
                         onAddToPlaylist = { trackForPlaylist = it },
                         onEditTrack = { editTarget = it },
                         onDeleteTrack = { deleteTrackTarget = it },
+                        headerAction = {
+                            SortMenuButton(
+                                options = TrackSort.entries.map { it.title },
+                                selected = trackSort.ordinal,
+                                onSelect = { viewModel.setTrackSort(TrackSort.entries[it]) }
+                            )
+                        },
                         onTrackClick = { track ->
                             // Очередь = избранное.
                             startAfterNotificationPrompt {
@@ -666,7 +675,10 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
         PickTracksDialog(
             tracks = uiState.library,
             selectedIds = openPlaylist.trackIds,
-            onToggle = { trackId -> viewModel.togglePlaylistTrack(openPlaylist.id, trackId) },
+            onConfirm = { selected ->
+                viewModel.setPlaylistTracks(openPlaylist.id, selected)
+                pickingTracks = false
+            },
             onDismiss = { pickingTracks = false }
         )
     }

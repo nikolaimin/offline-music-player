@@ -378,6 +378,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Подтверждённый выбор треков: оставшиеся сохраняют порядок, новые добавляются в конец. */
+    fun setPlaylistTracks(playlistId: Long, selected: Set<Long>) {
+        updatePlaylists { list ->
+            list.map { playlist ->
+                if (playlist.id != playlistId) {
+                    playlist
+                } else {
+                    val kept = playlist.trackIds.filter { it in selected }
+                    playlist.copy(trackIds = kept + selected.filter { it !in kept })
+                }
+            }
+        }
+    }
+
     fun removeFromPlaylist(playlistId: Long, trackId: Long) {
         updatePlaylists { list ->
             list.map { if (it.id == playlistId) it.copy(trackIds = it.trackIds - trackId) else it }

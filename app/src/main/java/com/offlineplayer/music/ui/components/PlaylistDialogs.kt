@@ -144,14 +144,21 @@ fun AddToPlaylistDialog(
     )
 }
 
-/** Выбор треков для плейлиста: нажатие отмечает или снимает трек сразу, с поиском по списку. */
+/**
+ * Выбор треков для плейлиста с поиском по списку. Отметки хранятся только в окне:
+ * в плейлист они попадают после нажатия кнопки подтверждения, «Отмена» ничего не меняет.
+ */
 @Composable
 fun PickTracksDialog(
     tracks: List<Track>,
     selectedIds: Set<Long>,
-    onToggle: (trackId: Long) -> Unit,
+    onConfirm: (selected: Set<Long>) -> Unit,
     onDismiss: () -> Unit
 ) {
+    var selected by remember { mutableStateOf(selectedIds) }
+    val added = (selected - selectedIds).size
+    val removed = (selectedIds - selected).size
+    val changed = added > 0 || removed > 0
     var query by remember { mutableStateOf("") }
     val trimmed = query.trim()
     val shown = if (trimmed.isEmpty()) tracks else tracks.filter { it.matches(trimmed) }
@@ -159,7 +166,7 @@ fun PickTracksDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = DialogColor,
-        title = { Text("Добавить треки · ${selectedIds.size}", color = Color.White) },
+        title = { Text("Добавить треки · ${selected.size}", color = Color.White) },
         text = {
             Column {
                 OutlinedTextField(
@@ -183,8 +190,10 @@ fun PickTracksDialog(
                             DialogRow(
                                 title = track.title,
                                 subtitle = track.artist,
-                                mark = if (track.id in selectedIds) "✓" else null,
-                                onClick = { onToggle(track.id) }
+                                mark = if (track.id in selected) "✓" else null,
+                                onClick = {
+                                    selected = if (track.id in selected) selected - track.id else selected + track.id
+                                }
                             )
                         }
                     }
@@ -192,7 +201,15 @@ fun PickTracksDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Готово", color = Accent) }
+            TextButton(onClick = { onConfirm(selected) }, enabled = changed) {
+                Text(
+                    text = if (added > 0 && removed == 0) "Добавить ($added)" else "Готово",
+                    color = if (changed) Accent else SecondaryText
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Отмена", color = SecondaryText) }
         }
     )
 }
