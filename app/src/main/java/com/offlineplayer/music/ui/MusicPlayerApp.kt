@@ -71,7 +71,7 @@ import com.offlineplayer.music.ui.components.PlaylistNameDialog
 import com.offlineplayer.music.ui.components.SearchField
 import com.offlineplayer.music.ui.components.SearchIcon
 import com.offlineplayer.music.ui.components.SectionTitle
-import com.offlineplayer.music.ui.components.TrackEditDialog
+import com.offlineplayer.music.ui.components.TrackEditSheet
 import com.offlineplayer.music.ui.components.FavoriteTabIcon
 import com.offlineplayer.music.ui.components.MusicTabIcon
 import com.offlineplayer.music.ui.components.PlaylistTabIcon
@@ -136,6 +136,8 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
     val tabScope = rememberCoroutineScope()
     val profile by viewModel.profile.collectAsStateWithLifecycle()
     val profileDetails by viewModel.profileDetails.collectAsStateWithLifecycle()
+    val trackSort by viewModel.trackSortState.collectAsStateWithLifecycle()
+    val playlistSort by viewModel.playlistSortState.collectAsStateWithLifecycle()
     var profileMenuOpen by rememberSaveable { mutableStateOf(false) }
     var searchText by remember { mutableStateOf("") }
     var searchOpen by rememberSaveable { mutableStateOf(searchText.isNotEmpty()) }
@@ -443,7 +445,9 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
                                 onDeleteTrack = { deleteTrackTarget = it },
                                 recentCover = uiState.recent.firstOrNull(),
                                 frequentCover = uiState.lastPlayed,
-                                onOpenFolder = { openFolder = it }
+                                onOpenFolder = { openFolder = it },
+                                sort = trackSort,
+                                onSortChange = viewModel::setTrackSort
                             )
                         }
                     } else {
@@ -500,7 +504,9 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
                                 onCreate = { nameDialog = PlaylistNameTarget.Create(null) },
                                 onOpen = { openPlaylistId = it },
                                 onRename = { nameDialog = PlaylistNameTarget.Rename(it) },
-                                onDelete = { deleteTarget = it }
+                                onDelete = { deleteTarget = it },
+                                sort = playlistSort,
+                                onSortChange = viewModel::setPlaylistSort
                             )
                         }
                     }
@@ -627,7 +633,7 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
     }
 
     editTarget?.let { track ->
-        TrackEditDialog(
+        TrackEditSheet(
             track = track,
             isEdited = track.id in uiState.editedIds,
             onSave = { title, artist, album ->

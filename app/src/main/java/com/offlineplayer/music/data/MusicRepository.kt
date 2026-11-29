@@ -23,7 +23,8 @@ class MusicRepository(private val context: Context) {
             MediaStore.Audio.Media.ALBUM,
             MediaStore.Audio.Media.ALBUM_ID,
             MediaStore.Audio.Media.DURATION,
-            MediaStore.Audio.Media.DATE_ADDED
+            MediaStore.Audio.Media.DATE_ADDED,
+            MediaStore.Audio.Media.SIZE
         )
 
         // Файлы без длительности (служебные копии вроде AutoBackup) воспроизвести нельзя: скрываем их.
@@ -44,6 +45,7 @@ class MusicRepository(private val context: Context) {
                 val albumIdCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM_ID)
                 val durationCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
                 val dateCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_ADDED)
+                val sizeCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.SIZE)
 
                 while (cursor.moveToNext()) {
                     val id = cursor.getLong(idCol)
@@ -56,6 +58,7 @@ class MusicRepository(private val context: Context) {
                             albumId = cursor.getLong(albumIdCol),
                             durationMs = cursor.getLong(durationCol),
                             dateAddedSec = cursor.getLong(dateCol),
+                            sizeBytes = cursor.getLong(sizeCol),
                             uri = ContentUris.withAppendedId(collection, id)
                         )
                     )

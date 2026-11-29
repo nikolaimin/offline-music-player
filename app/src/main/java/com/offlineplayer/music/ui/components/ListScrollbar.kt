@@ -1,6 +1,7 @@
 package com.offlineplayer.music.ui.components
 
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -12,7 +13,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -49,15 +52,34 @@ fun ListScrollbar(
     state: LazyListState,
     modifier: Modifier = Modifier
 ) {
-    var dragging by remember { mutableStateOf(false) }
+    // Реально измеренные высоты строк (индекс -> пиксели). Строки профиля очень разной высоты
+    // (шапка, плитки, карточки), поэтому оценка «медиана × число строк» заставляла ползунок
+    // скакать. Теперь по мере прокрутки накапливаются настоящие размеры, а для ещё не
+    // виденных строк берётся среднее по измеренным.
+    val measured = remember { HashMap<Int, Int>() }
+    var measuredVersion by remember { mutableIntStateOf(0) }
+    var lastTotal by remember { mutableIntStateOf(-1) }
 
-    // Типичная высота строки с промежутком. Берётся медиана видимых строк, чтобы одна
-    // высокая строка (плитки папок, заголовок) не сбивала оценку.
-    val itemPx by remember {
-        derivedStateOf {
+    LaunchedEffect(state) {
+        snapshotFlow {
             val info = state.layoutInfo
-            val sizes = info.visibleItemsInfo.map { it.size }.sorted()
-            if (sizes.isEmpty()) 0f else (sizes[sizes.size / 2] + info.mainAxisItemSpacing).toFloat()
+            Triple(info.totalItemsCount, info.mainAxisItemSpacing, info.visibleItemsInfo.map { it.index to it.size })
+        }.collect { (total, spacing, items) ->
+            var changed = false
+            if (total != lastTotal) {
+                // Список изменился (поиск, сортировка): старые размеры больше не подходят.
+                measured.clear()
+                lastTotal = total
+                changed = true
+            }
+            for ((index, size) in items) {
+                val full = size + spacing
+                if (measured[index] != full) {
+                    measured[index] = full
+                    changed = true
+                }
+            }
+            if (changed) measuredVersion++
         }
     }
 
@@ -66,18 +88,33 @@ fun ListScrollbar(
         return (info.viewportEndOffset - info.viewportStartOffset).toFloat()
     }
 
-    fun contentPx(): Float = itemPx * state.layoutInfo.totalItemsCount
+    /** Среднее по измеренным строкам. */
+    fun averagePx(): Float {
+        if (measured.isEmpty()) return 0f
+        var sum = 0L
+        for (v in measured.values) sum += v
+        return sum.toFloat() / measured.size
+    }
+
+    fun contentPx(): Float {
+        @Suppress("UNUSED_VARIABLE") val dependency = measuredVersion
+        val total = state.layoutInfo.totalItemsCount
+        if (measured.isEmpty()) return 0f
+        var sum = 0L
+        for (v in measured.values) sum += v
+        return sum + (total - measured.size).coerceAtLeast(0) * averagePx()
+    }
 
     // Какую долю списка занимает видимая часть (0..1). Единица = всё помещается.
-    val visibleFraction by remember {
+    val rawFraction by remember {
         derivedStateOf {
             val content = contentPx()
             if (content <= 0f) 1f else (viewportPx() / content).coerceIn(0f, 1f)
         }
     }
 
-    // Насколько список прокручен (0..1). На краях значение точное, в середине — по оценке.
-    val scrollProgress by remember {
+    // Насколько список прокручен (0..1). На краях значение точное, в середине — по измеренным размерам.
+    val rawProgress by remember {
         derivedStateOf {
             val range = contentPx() - viewportPx()
             when {
@@ -85,12 +122,31 @@ fun ListScrollbar(
                 !state.canScrollBackward -> 0f
                 !state.canScrollForward -> 1f
                 else -> {
-                    val current = state.firstVisibleItemIndex * itemPx + state.firstVisibleItemScrollOffset
+                    val first = state.firstVisibleItemIndex
+                    val avg = averagePx()
+                    var before = 0f
+                    for (i in 0 until first) before += measured[i]?.toFloat() ?: avg
+                    val current = before + state.firstVisibleItemScrollOffset
                     (current / range).coerceIn(0f, 1f)
                 }
             }
         }
     }
+
+    // Небольшое сглаживание: уточнение оценки не двигает ползунок рывком.
+    val visibleFraction by animateFloatAsState(
+        targetValue = rawFraction,
+        animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
+        label = "scrollbarFraction"
+    )
+    val smoothProgress by animateFloatAsState(
+        targetValue = rawProgress,
+        animationSpec = tween(durationMillis = 90, easing = LinearEasing),
+        label = "scrollbarProgress"
+    )
+    var dragging by remember { mutableStateOf(false) }
+    // Во время перетаскивания палец должен точно совпадать с ползунком, без отставания.
+    val scrollProgress = if (dragging) rawProgress else smoothProgress
 
     // Ползунок виден, пока список листают или тянут за ползунок, и гаснет через
     // HideDelayMs после остановки.
@@ -149,7 +205,7 @@ fun ListScrollbar(
                         // оказался под пальцем. Нажатие на сам ползунок ничего не сдвигает.
                         val free = metrics[0] - metrics[1]
                         if (free > 0f) {
-                            val top = scrollProgress * free
+                            val top = rawProgress * free
                             if (offset.y < top || offset.y > top + metrics[1]) {
                                 state.dispatchRawDelta(
                                     (offset.y - (top + metrics[1] / 2f)) * listPxPerThumbPx()

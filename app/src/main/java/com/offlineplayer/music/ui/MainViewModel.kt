@@ -17,7 +17,10 @@ import com.offlineplayer.music.data.ProfileStore
 import com.offlineplayer.music.data.Track
 import com.offlineplayer.music.data.TrackDeleter
 import com.offlineplayer.music.data.TrackEdit
+import com.offlineplayer.music.data.PlaylistSort
+import com.offlineplayer.music.data.SortStore
 import com.offlineplayer.music.data.TrackEditStore
+import com.offlineplayer.music.data.TrackSort
 import com.offlineplayer.music.playback.PlayerConnection
 import com.offlineplayer.music.playback.PlayerState
 import com.offlineplayer.music.playback.QueueState
@@ -100,6 +103,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val favoriteIds = MutableStateFlow(favoritesStore.loadAll())
     private val playlistStore = PlaylistStore(application.applicationContext)
     private val playlists = MutableStateFlow(playlistStore.loadAll())
+    private val sortStore = SortStore(application.applicationContext)
+    private val trackSort = MutableStateFlow(sortStore.loadTrackSort())
+    private val playlistSort = MutableStateFlow(sortStore.loadPlaylistSort())
     private val trackEditStore = TrackEditStore(application.applicationContext)
     private val trackEdits = MutableStateFlow(trackEditStore.loadAll())
 
@@ -166,14 +172,40 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         Extras(counts, lastId, favIds, lists, edits.keys)
     }
 
+    // Выбранные способы сортировки (треки, плейлисты) одним потоком: у combine ограничено число потоков.
+    private val sorts = combine(trackSort, playlistSort) { tracks, lists -> tracks to lists }
+
+    val trackSortState: StateFlow<TrackSort> = trackSort
+    val playlistSortState: StateFlow<PlaylistSort> = playlistSort
+
+    fun setTrackSort(sort: TrackSort) {
+        trackSort.value = sort
+        sortStore.saveTrackSort(sort)
+    }
+
+    fun setPlaylistSort(sort: PlaylistSort) {
+        playlistSort.value = sort
+        sortStore.savePlaylistSort(sort)
+    }
+
     val uiState: StateFlow<LibraryUiState> =
-        combine(displayTracks, query, isLoading, extras) { all, q, loading, extra ->
+        combine(displayTracks, query, isLoading, extras, sorts) { all, q, loading, extra, sortPair ->
+            val (tracksOrder, playlistsOrder) = sortPair
             val counts = extra.counts
             val lastId = extra.lastId
             val favIds = extra.favIds
             val trimmed = q.trim()
             val byId = all.associateBy { it.id }
-            val shown = if (trimmed.isEmpty()) all else all.filter { it.matches(trimmed) }
+            val filtered = if (trimmed.isEmpty()) all else all.filter { it.matches(trimmed) }
+            val shown = when (tracksOrder) {
+                TrackSort.Alphabet -> filtered.sortedBy { it.title.lowercase() }
+                TrackSort.Size -> filtered.sortedWith(
+                    compareByDescending<Track> { it.sizeBytes }.thenBy { it.title.lowercase() }
+                )
+                TrackSort.DateAdded -> filtered.sortedWith(
+                    compareByDescending<Track> { it.dateAddedSec }.thenBy { it.title.lowercase() }
+                )
+            }
             // Папки показываем только когда поиск пуст.
             val browsing = trimmed.isEmpty()
             LibraryUiState(
@@ -202,6 +234,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         trackIds = existing.mapTo(HashSet()) { it.id },
                         coverTrackId = existing.firstOrNull()?.id
                     )
+                }.let { lists ->
+                    if (playlistsOrder == PlaylistSort.Name) lists.sortedBy { it.name.lowercase() } else lists
                 },
                 library = all,
                 editedIds = extra.editedIds
