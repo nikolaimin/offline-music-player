@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Резервная копия Google (Android 11 и ниже): настройки приложения и фото профиля. -->
+<full-backup-content>
+    <include domain="sharedpref" path="." />
+    <include domain="file" path="profile_avatar.jpg" />
+</full-backup-content>

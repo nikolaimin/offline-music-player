@@ -13,8 +13,31 @@ android {
         applicationId = "com.offlineplayer.music"
         minSdk = 23
         targetSdk = 35
-        versionCode = 1
+        // Номер версии растёт с каждой сборкой в GitHub Actions, чтобы Android всегда считал
+        // новый APK обновлением. Локально остаётся 1.
+        versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
         versionName = "1.0"
+    }
+
+    // Постоянный ключ подписи: тогда каждый APK ставится поверх прошлого, и данные не теряются.
+    // Файл ключа приходит из секрета репозитория (см. .github/workflows/android-build.yml);
+    // без него сборка подписывается обычным временным debug-ключом.
+    signingConfigs {
+        val keystore = System.getenv("PLANIX_KEYSTORE_FILE")?.let { file(it) }
+        if (keystore != null && keystore.exists()) {
+            create("planix") {
+                storeFile = keystore
+                storePassword = "planixks"
+                keyAlias = "planix"
+                keyPassword = "planixks"
+            }
+        }
+    }
+
+    buildTypes {
+        getByName("debug") {
+            signingConfigs.findByName("planix")?.let { signingConfig = it }
+        }
     }
 
     compileOptions {

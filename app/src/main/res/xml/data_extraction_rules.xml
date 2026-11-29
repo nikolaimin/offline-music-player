@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Резервная копия Google и перенос на новый телефон (Android 12+):
+     избранное, плейлисты, профиль, статистика, достижения и фото профиля. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="sharedpref" path="." />
+        <include domain="file" path="profile_avatar.jpg" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="sharedpref" path="." />
+        <include domain="file" path="profile_avatar.jpg" />
+    </device-transfer>
+</data-extraction-rules>
