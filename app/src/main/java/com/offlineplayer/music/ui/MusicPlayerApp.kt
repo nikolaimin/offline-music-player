@@ -87,6 +87,7 @@ import com.offlineplayer.music.ui.components.PlaylistTabIcon
 import com.offlineplayer.music.ui.components.UserIcon
 import com.offlineplayer.music.ui.components.appBackground
 import com.offlineplayer.music.ui.profile.ProfileSidePanel
+import com.offlineplayer.music.ui.screens.EqualizerScreen
 import com.offlineplayer.music.ui.screens.FolderScreen
 import com.offlineplayer.music.ui.screens.HeaderPillButton
 import com.offlineplayer.music.ui.screens.LibraryScreen
@@ -130,8 +131,10 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val playerState by viewModel.playerState.collectAsStateWithLifecycle()
     val queueState by viewModel.queueState.collectAsStateWithLifecycle()
+    val equalizerState by viewModel.equalizerState.collectAsStateWithLifecycle()
 
     var showPlayer by rememberSaveable { mutableStateOf(false) }
+    var showEqualizer by rememberSaveable { mutableStateOf(false) }
     var openFolder by rememberSaveable { mutableStateOf<LibraryFolder?>(null) }
     var openPlaylistId by rememberSaveable { mutableStateOf<Long?>(null) }
     // Трек, для которого выбирают плейлист («Добавить в плейлист»).
@@ -286,6 +289,10 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
 
     // «Назад» сворачивает поиск.
     BackHandler(enabled = searchOpen && !playerVisible) { closeSearch() }
+
+    // Эквалайзер открывается поверх плеера: «Назад» закрывает сначала его.
+    val equalizerVisible = showEqualizer && playerVisible
+    BackHandler(enabled = equalizerVisible) { showEqualizer = false }
 
     Box(modifier = Modifier.fillMaxSize()) {
 
@@ -631,7 +638,25 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
             isFavorite = playerState.mediaId?.toLongOrNull()?.let { it in uiState.favoriteIds } == true,
             onToggleFavorite = {
                 playerState.mediaId?.toLongOrNull()?.let(viewModel::toggleFavorite)
-            }
+            },
+            equalizerEnabled = equalizerState.available && equalizerState.enabled,
+            onOpenEqualizer = { showEqualizer = true }
+        )
+    }
+
+    AnimatedVisibility(
+        visible = equalizerVisible,
+        enter = slideInVertically(initialOffsetY = { it }),
+        exit = slideOutVertically(targetOffsetY = { it })
+    ) {
+        EqualizerScreen(
+            state = equalizerState,
+            onClose = { showEqualizer = false },
+            onToggle = viewModel::setEqualizerEnabled,
+            onPreset = viewModel::selectEqualizerPreset,
+            onBandChange = viewModel::setEqualizerBand,
+            onBandChangeFinished = viewModel::commitEqualizer,
+            onReset = viewModel::resetEqualizer
         )
     }
 

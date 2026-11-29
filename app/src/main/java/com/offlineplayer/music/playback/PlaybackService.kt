@@ -35,10 +35,18 @@ class PlaybackService : MediaSessionService() {
             .setWakeMode(C.WAKE_MODE_LOCAL)
             .build()
 
+        // Эквалайзер подключается к аудиосессии плеера и переподключается, если она сменится.
+        EqualizerEngine.init(applicationContext)
+        EqualizerEngine.attach(player.audioSessionId)
+
         // Если файл не открылся, переходим к следующему треку, а не застреваем на ошибке.
         // Счётчик подряд идущих ошибок не даёт зациклиться, когда не играет ни один файл.
         var failedInARow = 0
         player.addListener(object : Player.Listener {
+            override fun onAudioSessionIdChanged(audioSessionId: Int) {
+                EqualizerEngine.attach(audioSessionId)
+            }
+
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 if (isPlaying) failedInARow = 0
             }
@@ -69,6 +77,7 @@ class PlaybackService : MediaSessionService() {
         mediaSession
 
     override fun onDestroy() {
+        EqualizerEngine.release()
         mediaSession?.run {
             player.release()
             release()
