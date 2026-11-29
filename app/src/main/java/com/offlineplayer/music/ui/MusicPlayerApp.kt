@@ -26,6 +26,8 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import com.offlineplayer.music.ui.screens.ProfileTopBar
+import androidx.compose.ui.layout.layout
+import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -98,6 +100,10 @@ import com.offlineplayer.music.ui.theme.CardColor
 
 /** Длительность анимации перехода между вкладками. */
 private const val TabAnimationMs = 300
+
+/** Высота строки профиля (кнопка меню) и зазор под ней до первого блока. */
+private val ProfileBarHeight = 44.dp
+private val ProfileBarGap = 12.dp
 
 private data class Tab(val title: String, val icon: String)
 
@@ -332,7 +338,20 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
                 animationSpec = tween(TabAnimationMs),
                 label = "profileBar"
             )
-            Box(modifier = Modifier.padding(horizontal = 20.dp)) {
+            Box(
+                modifier = Modifier
+                    .padding(horizontal = 20.dp)
+                    .layout { measurable, constraints ->
+                        val placeable = measurable.measure(constraints)
+                        // В профиле шапка ужимается до строки с кнопкой меню и небольшого зазора:
+                        // блоки профиля поднимаются вверх, а не оставляют пустое место.
+                        val profileHeight = (ProfileBarHeight + ProfileBarGap).roundToPx()
+                        val height = (placeable.height + (profileHeight - placeable.height) * profileBar)
+                            .roundToInt()
+                            .coerceAtLeast(0)
+                        layout(placeable.width, height) { placeable.place(0, 0) }
+                    }
+            ) {
                 Column(modifier = Modifier.graphicsLayer { alpha = 1f - profileBar }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(modifier = Modifier.weight(1f)) {
