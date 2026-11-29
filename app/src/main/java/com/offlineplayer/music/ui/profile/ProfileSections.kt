@@ -1,8 +1,14 @@
 package com.offlineplayer.music.ui.profile
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -33,7 +39,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -50,47 +58,23 @@ import com.offlineplayer.music.ui.theme.TrackTitleFont
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import kotlinx.coroutines.delay
 
 private val AchievementGradient = Brush.linearGradient(listOf(Color(0xFFD2C2FF), Color(0xFF8B5CF6)))
 
 /**
  * Блоки профиля под шапкой: статистика, топ-5, любимые исполнитель и альбом, история, достижения.
  * Каждый блок отдельный элемент списка, поэтому экран листается и работает с ползунком прокрутки.
- * Блоки плавно появляются по очереди.
+ * Топ-5, любимое, история и достижения раскрываются по нажатию на заголовок.
  */
 fun LazyListScope.profileSections(
     details: ProfileDetails,
     onPlay: (List<Track>, Track) -> Unit
 ) {
-    item(key = "stats") { Appear(0) { StatsSection(details.stats) } }
-    item(key = "top") { Appear(1) { TopTracksSection(details.topTracks, onPlay) } }
-    item(key = "favorites") { Appear(2) { FavoritesSection(details.favoriteArtist, details.favoriteAlbum) } }
-    item(key = "recent") { Appear(3) { RecentSection(details.recent, onPlay) } }
-    item(key = "achievements") { Appear(4) { AchievementsSection(details.achievements) } }
-}
-
-/** Плавное появление блока (прозрачность и лёгкий подъём) с задержкой по номеру блока. */
-@Composable
-private fun Appear(index: Int, content: @Composable () -> Unit) {
-    var shown by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        delay(index * 70L)
-        shown = true
-    }
-    val progress by animateFloatAsState(
-        targetValue = if (shown) 1f else 0f,
-        animationSpec = tween(450),
-        label = "profileAppear"
-    )
-    Box(
-        modifier = Modifier.graphicsLayer {
-            alpha = progress
-            translationY = (1f - progress) * 24.dp.toPx()
-        }
-    ) {
-        content()
-    }
+    item(key = "stats") { StatsSection(details.stats) }
+    item(key = "top") { TopTracksSection(details.topTracks, onPlay) }
+    item(key = "favorites") { FavoritesSection(details.favoriteArtist, details.favoriteAlbum) }
+    item(key = "recent") { RecentSection(details.recent, onPlay) }
+    item(key = "achievements") { AchievementsSection(details.achievements) }
 }
 
 @Composable
@@ -103,6 +87,67 @@ private fun SectionLabel(text: String, modifier: Modifier = Modifier) {
         fontWeight = FontWeight.Medium,
         letterSpacing = 2.sp
     )
+}
+
+/**
+ * Раскрывающийся блок: заголовок со стрелкой, по нажатию содержимое плавно появляется и скрывается.
+ * По умолчанию свёрнут; состояние переживает поворот экрана.
+ */
+@Composable
+private fun CollapsibleBlock(
+    label: String,
+    trailing: String? = null,
+    content: @Composable () -> Unit
+) {
+    var expanded by rememberSaveable(label) { mutableStateOf(false) }
+    val arrowRotation by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = tween(250),
+        label = "blockArrow"
+    )
+
+    Column {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .clickable { expanded = !expanded }
+                .padding(vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            SectionLabel(label, Modifier.weight(1f))
+            if (trailing != null) {
+                Text(
+                    text = trailing,
+                    color = SecondaryText,
+                    fontFamily = SecondaryFont,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+            }
+            Canvas(
+                modifier = Modifier
+                    .size(14.dp)
+                    .graphicsLayer { rotationZ = arrowRotation }
+            ) {
+                val w = size.width
+                val stroke = w * 0.16f
+                drawLine(SecondaryText, Offset(w * 0.1f, w * 0.32f), Offset(w * 0.5f, w * 0.72f), stroke, StrokeCap.Round)
+                drawLine(SecondaryText, Offset(w * 0.9f, w * 0.32f), Offset(w * 0.5f, w * 0.72f), stroke, StrokeCap.Round)
+            }
+        }
+        AnimatedVisibility(
+            visible = expanded,
+            enter = fadeIn(tween(250)) + expandVertically(tween(300)),
+            exit = fadeOut(tween(150)) + shrinkVertically(tween(250))
+        ) {
+            Column {
+                Spacer(modifier = Modifier.height(8.dp))
+                content()
+            }
+        }
+    }
 }
 
 @Composable
@@ -187,9 +232,7 @@ private fun StatCard(icon: String, value: Int, label: String, modifier: Modifier
 
 @Composable
 private fun TopTracksSection(top: List<TopTrack>, onPlay: (List<Track>, Track) -> Unit) {
-    Column {
-        SectionLabel("ТОП-5 ТРЕКОВ")
-        Spacer(modifier = Modifier.height(12.dp))
+    CollapsibleBlock("ТОП-5 ТРЕКОВ") {
         if (top.isEmpty()) {
             EmptyBlock("Пока нет прослушанных треков. Включите любой трек, и он появится здесь.")
         } else {
@@ -211,9 +254,7 @@ private fun TopTracksSection(top: List<TopTrack>, onPlay: (List<Track>, Track) -
 
 @Composable
 private fun RecentSection(recent: List<RecentPlay>, onPlay: (List<Track>, Track) -> Unit) {
-    Column {
-        SectionLabel("НЕДАВНО ПРОСЛУШАНО")
-        Spacer(modifier = Modifier.height(12.dp))
+    CollapsibleBlock("НЕДАВНО ПРОСЛУШАНО") {
         if (recent.isEmpty()) {
             EmptyBlock("История пуста. Здесь появятся треки, которые вы слушали.")
         } else {
@@ -311,9 +352,7 @@ private fun ProfileTrackRow(
 
 @Composable
 private fun FavoritesSection(artist: FavoriteArtist?, album: FavoriteAlbum?) {
-    Column {
-        SectionLabel("ЛЮБИМОЕ")
-        Spacer(modifier = Modifier.height(12.dp))
+    CollapsibleBlock("ЛЮБИМОЕ") {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             FavoriteCard(
                 caption = "ИСПОЛНИТЕЛЬ",
@@ -428,18 +467,10 @@ private fun FavoriteCard(
 
 @Composable
 private fun AchievementsSection(items: List<AchievementUi>) {
-    Column {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            SectionLabel("ДОСТИЖЕНИЯ", Modifier.weight(1f))
-            Text(
-                text = "${items.count { it.unlockedAtMs != null }} из ${items.size}",
-                color = SecondaryText,
-                fontFamily = SecondaryFont,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium
-            )
-        }
-        Spacer(modifier = Modifier.height(12.dp))
+    CollapsibleBlock(
+        label = "ДОСТИЖЕНИЯ",
+        trailing = "${items.count { it.unlockedAtMs != null }} из ${items.size}"
+    ) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items.forEach { AchievementCard(it) }
         }

@@ -21,6 +21,11 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import com.offlineplayer.music.ui.screens.ProfileTopBar
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -319,14 +324,16 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
         ) {
             Spacer(modifier = Modifier.height(28.dp))
 
-            // На вкладке «Профиль» общий заголовок и поиск скрыты: у неё своя шапка.
-            AnimatedVisibility(
-                visible = selectedTab != ProfileTab,
-                modifier = Modifier.padding(horizontal = 20.dp),
-                enter = fadeIn(tween(TabAnimationMs)) + expandVertically(tween(TabAnimationMs)),
-                exit = fadeOut(tween(TabAnimationMs)) + shrinkVertically(tween(TabAnimationMs))
-            ) {
-                Column {
+            // Общая шапка. На вкладке «Профиль» поверх неё плавно проявляется строка профиля
+            // (меню и «ПРОФИЛЬ»): высота шапки не меняется, поэтому страницы листаются
+            // одинаково, как и между остальными вкладками.
+            val profileBar by animateFloatAsState(
+                targetValue = if (selectedTab == ProfileTab) 1f else 0f,
+                animationSpec = tween(TabAnimationMs),
+                label = "profileBar"
+            )
+            Box(modifier = Modifier.padding(horizontal = 20.dp)) {
+                Column(modifier = Modifier.graphicsLayer { alpha = 1f - profileBar }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
@@ -386,6 +393,20 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
 
                     // Отступ под шапкой: при прокрутке треки уходят под неё.
                     Spacer(modifier = Modifier.height(16.dp))
+                }
+
+                if (profileBar > 0.01f) {
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .graphicsLayer { alpha = profileBar }
+                            .pointerInput(selectedTab) {
+                                // Пока открыт профиль, нажатия не должны доходить до скрытой лупы.
+                                if (selectedTab == ProfileTab) detectTapGestures { }
+                            }
+                    ) {
+                        ProfileTopBar(onOpenMenu = { profileMenuOpen = true })
+                    }
                 }
             }
 
@@ -515,7 +536,6 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
 
                     ProfileTab -> ProfileScreen(
                         profile = profile,
-                        onOpenMenu = { profileMenuOpen = true },
                         details = profileDetails,
                         onPlayTrack = { list, track ->
                             // Очередь = список, из которого выбран трек.
