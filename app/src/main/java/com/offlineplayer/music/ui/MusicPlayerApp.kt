@@ -315,15 +315,13 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
                 .fillMaxSize()
                 .appBackground()
                 .padding(padding)
-                // Правый отступ у каждого экрана свой: ползунок списков стоит в правом поле, у края.
-                .padding(start = 20.dp)
         ) {
             Spacer(modifier = Modifier.height(28.dp))
 
             // На вкладке «Профиль» общий заголовок и поиск скрыты: у неё своя шапка.
             AnimatedVisibility(
                 visible = selectedTab != ProfileTab,
-                modifier = Modifier.padding(end = 20.dp),
+                modifier = Modifier.padding(horizontal = 20.dp),
                 enter = fadeIn(tween(TabAnimationMs)) + expandVertically(tween(TabAnimationMs)),
                 exit = fadeOut(tween(TabAnimationMs)) + shrinkVertically(tween(TabAnimationMs))
             ) {
@@ -398,6 +396,9 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
                 beyondViewportPageCount = 1,
                 key = { it }
             ) { tab ->
+                // Отступ слева у каждой страницы свой: сам pager занимает весь экран, поэтому при
+                // свайпе страницы уезжают до края экрана. Правое поле каждый экран делает сам.
+                Box(modifier = Modifier.fillMaxSize().padding(start = 20.dp)) {
                 when (tab) {
                     0 -> if (hasPermission) {
                         val folder = openFolder
@@ -539,6 +540,7 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
                             }
                         }
                     )
+                }
                 }
             }
         }
