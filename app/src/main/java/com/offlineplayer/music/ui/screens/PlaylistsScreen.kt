@@ -45,7 +45,9 @@ import com.offlineplayer.music.ui.PlaylistUi
 import com.offlineplayer.music.ui.components.EmptyState
 import com.offlineplayer.music.ui.components.ListScrollbar
 import com.offlineplayer.music.ui.components.MoreDots
+import com.offlineplayer.music.data.PlaylistSort
 import com.offlineplayer.music.ui.components.SectionTitle
+import com.offlineplayer.music.ui.components.SortMenuButton
 import com.offlineplayer.music.ui.components.TrackCover
 import com.offlineplayer.music.ui.components.drawCardBackground
 import com.offlineplayer.music.ui.theme.Accent
@@ -63,7 +65,9 @@ fun PlaylistsScreen(
     onCreate: () -> Unit,
     onOpen: (Long) -> Unit,
     onRename: (PlaylistUi) -> Unit,
-    onDelete: (PlaylistUi) -> Unit
+    onDelete: (PlaylistUi) -> Unit,
+    sort: PlaylistSort = PlaylistSort.Created,
+    onSortChange: ((PlaylistSort) -> Unit)? = null
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
         Spacer(modifier = Modifier.height(10.dp))
@@ -74,6 +78,14 @@ fun PlaylistsScreen(
         ) {
             SectionTitle("Ваши подборки · ${playlists.size}")
             Spacer(modifier = Modifier.weight(1f))
+            if (onSortChange != null && playlists.size > 1) {
+                SortMenuButton(
+                    options = PlaylistSort.entries.map { it.title },
+                    selected = sort.ordinal,
+                    onSelect = { onSortChange(PlaylistSort.entries[it]) }
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+            }
             HeaderPillButton(text = "＋ Создать", onClick = onCreate)
         }
 

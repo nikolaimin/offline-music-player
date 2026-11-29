@@ -10,6 +10,7 @@ data class Track(
     val albumId: Long,
     val durationMs: Long,
     val dateAddedSec: Long,
+    val sizeBytes: Long = 0L,
     val uri: Uri
 ) {
     /** Совпадение по названию, исполнителю или альбому (без учёта регистра). */
