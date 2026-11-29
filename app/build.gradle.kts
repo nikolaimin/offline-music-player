@@ -38,6 +38,17 @@ android {
         getByName("debug") {
             signingConfigs.findByName("planix")?.let { signingConfig = it }
         }
+        // Рабочая сборка: код сжимается и оптимизируется (R8), лишние ресурсы удаляются.
+        // Подписывается тем же ключом, что и debug, поэтому ставится поверх без потери данных.
+        getByName("release") {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+            signingConfig = signingConfigs.findByName("planix") ?: signingConfigs.getByName("debug")
+        }
     }
 
     compileOptions {

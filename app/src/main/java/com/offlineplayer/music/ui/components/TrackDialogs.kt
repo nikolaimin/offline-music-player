@@ -1,22 +1,38 @@
 package com.offlineplayer.music.ui.components
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.offlineplayer.music.data.Track
@@ -26,11 +42,13 @@ import com.offlineplayer.music.ui.theme.SecondaryText
 private const val MaxTagLength = 100
 
 /**
- * Правка названия, исполнителя и альбома трека. Данные хранятся в приложении, файл не меняется.
+ * Правка названия, исполнителя и альбома трека в панели, выезжающей снизу.
+ * Данные хранятся в приложении, файл не меняется.
  * [isEdited] показывает кнопку возврата к исходным данным из файла.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TrackEditDialog(
+fun TrackEditSheet(
     track: Track,
     isEdited: Boolean,
     onSave: (title: String, artist: String, album: String) -> Unit,
@@ -42,59 +60,104 @@ fun TrackEditDialog(
     var album by remember(track.id) { mutableStateOf(track.album) }
     val canSave = title.isNotBlank()
 
-    AlertDialog(
+    ModalBottomSheet(
         onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = DialogColor,
-        title = { Text("Изменить трек", color = Color.White) },
-        text = {
-            // Прокрутка нужна, когда экранная клавиатура закрывает часть окна.
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                OutlinedTextField(
-                    value = title,
-                    onValueChange = { title = it.take(MaxTagLength) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Название", color = SecondaryText) },
-                    colors = dialogFieldColors()
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = artist,
-                    onValueChange = { artist = it.take(MaxTagLength) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Исполнитель", color = SecondaryText) },
-                    colors = dialogFieldColors()
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = album,
-                    onValueChange = { album = it.take(MaxTagLength) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Альбом", color = SecondaryText) },
-                    colors = dialogFieldColors()
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-                Text(
-                    text = "Изменения хранятся в приложении, сам файл не меняется.",
-                    color = SecondaryText,
-                    fontSize = 12.sp
-                )
-                if (isEdited) {
-                    TextButton(onClick = onReset) {
-                        Text("Вернуть исходные данные", color = Accent)
-                    }
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        dragHandle = { BottomSheetDefaults.DragHandle(color = SecondaryText) }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 20.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TrackCover(trackId = track.id, size = 56.dp)
+                Spacer(modifier = Modifier.width(14.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Изменить трек",
+                        color = Color.White,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = "Изменения хранятся в приложении, сам файл не меняется.",
+                        color = SecondaryText,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp
+                    )
                 }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = { onSave(title, artist, album) }, enabled = canSave) {
-                Text("Сохранить", color = if (canSave) Accent else SecondaryText)
+
+            Spacer(modifier = Modifier.height(18.dp))
+
+            OutlinedTextField(
+                value = title,
+                onValueChange = { title = it.take(MaxTagLength) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Название", color = SecondaryText) },
+                colors = dialogFieldColors()
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            OutlinedTextField(
+                value = artist,
+                onValueChange = { artist = it.take(MaxTagLength) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Исполнитель", color = SecondaryText) },
+                colors = dialogFieldColors()
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            OutlinedTextField(
+                value = album,
+                onValueChange = { album = it.take(MaxTagLength) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Альбом", color = SecondaryText) },
+                colors = dialogFieldColors()
+            )
+
+            if (isEdited) {
+                Spacer(modifier = Modifier.height(6.dp))
+                TextButton(onClick = onReset) {
+                    Text("Вернуть исходные данные", color = Accent)
+                }
             }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Отмена", color = SecondaryText) }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.weight(1f).height(48.dp),
+                    shape = RoundedCornerShape(24.dp),
+                    border = BorderStroke(1.dp, SecondaryText.copy(alpha = 0.5f))
+                ) {
+                    Text("Отмена", color = SecondaryText)
+                }
+                Button(
+                    onClick = { onSave(title, artist, album) },
+                    enabled = canSave,
+                    modifier = Modifier.weight(1f).height(48.dp),
+                    shape = RoundedCornerShape(24.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Accent,
+                        contentColor = Color.Black,
+                        disabledContainerColor = Accent.copy(alpha = 0.3f),
+                        disabledContentColor = Color.Black.copy(alpha = 0.5f)
+                    )
+                ) {
+                    Text("Сохранить", fontWeight = FontWeight.Medium)
+                }
+            }
         }
-    )
+    }
 }

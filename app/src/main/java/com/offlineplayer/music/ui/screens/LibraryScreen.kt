@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -16,6 +17,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.offlineplayer.music.data.Track
+import com.offlineplayer.music.data.TrackSort
+import com.offlineplayer.music.ui.components.SortMenuButton
 import com.offlineplayer.music.ui.components.EmptyState
 import com.offlineplayer.music.ui.components.FolderTiles
 import com.offlineplayer.music.ui.components.LibraryFolder
@@ -40,7 +43,9 @@ fun LibraryScreen(
     onDeleteTrack: ((Track) -> Unit)? = null,
     recentCover: Track? = null,
     frequentCover: Track? = null,
-    onOpenFolder: (LibraryFolder) -> Unit = {}
+    onOpenFolder: (LibraryFolder) -> Unit = {},
+    sort: TrackSort = TrackSort.Alphabet,
+    onSortChange: ((TrackSort) -> Unit)? = null
 ) {
     if (tracks.isNotEmpty()) {
         val listState = rememberLazyListState()
@@ -66,7 +71,17 @@ fun LibraryScreen(
 
                 // Заголовок — часть списка: прокручивается вместе с музыкой.
                 item(key = "header") {
-                    SectionTitle(title)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        SectionTitle(title)
+                        Spacer(modifier = Modifier.weight(1f))
+                        if (onSortChange != null) {
+                            SortMenuButton(
+                                options = TrackSort.entries.map { it.title },
+                                selected = sort.ordinal,
+                                onSelect = { onSortChange(TrackSort.entries[it]) }
+                            )
+                        }
+                    }
                 }
 
                 items(tracks, key = { it.id }) { track ->

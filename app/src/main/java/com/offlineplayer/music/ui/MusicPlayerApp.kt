@@ -21,6 +21,13 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import com.offlineplayer.music.ui.screens.ProfileTopBar
+import androidx.compose.ui.layout.layout
+import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -62,6 +69,8 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.offlineplayer.music.data.Track
+import com.offlineplayer.music.data.TrackSort
+import com.offlineplayer.music.ui.components.SortMenuButton
 import com.offlineplayer.music.ui.components.LibraryFolder
 import com.offlineplayer.music.ui.components.AddToPlaylistDialog
 import com.offlineplayer.music.ui.components.MiniPlayer
@@ -71,7 +80,7 @@ import com.offlineplayer.music.ui.components.PlaylistNameDialog
 import com.offlineplayer.music.ui.components.SearchField
 import com.offlineplayer.music.ui.components.SearchIcon
 import com.offlineplayer.music.ui.components.SectionTitle
-import com.offlineplayer.music.ui.components.TrackEditDialog
+import com.offlineplayer.music.ui.components.TrackEditSheet
 import com.offlineplayer.music.ui.components.FavoriteTabIcon
 import com.offlineplayer.music.ui.components.MusicTabIcon
 import com.offlineplayer.music.ui.components.PlaylistTabIcon
@@ -91,6 +100,10 @@ import com.offlineplayer.music.ui.theme.CardColor
 
 /** Длительность анимации перехода между вкладками. */
 private const val TabAnimationMs = 300
+
+/** Высота строки профиля (кнопка меню) и зазор под ней до первого блока. */
+private val ProfileBarHeight = 44.dp
+private val ProfileBarGap = 12.dp
 
 private data class Tab(val title: String, val icon: String)
 
@@ -136,6 +149,8 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
     val tabScope = rememberCoroutineScope()
     val profile by viewModel.profile.collectAsStateWithLifecycle()
     val profileDetails by viewModel.profileDetails.collectAsStateWithLifecycle()
+    val trackSort by viewModel.trackSortState.collectAsStateWithLifecycle()
+    val playlistSort by viewModel.playlistSortState.collectAsStateWithLifecycle()
     var profileMenuOpen by rememberSaveable { mutableStateOf(false) }
     var searchText by remember { mutableStateOf("") }
     var searchOpen by rememberSaveable { mutableStateOf(searchText.isNotEmpty()) }
@@ -315,14 +330,29 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
         ) {
             Spacer(modifier = Modifier.height(28.dp))
 
-            // На вкладке «Профиль» общий заголовок и поиск скрыты: у неё своя шапка.
-            AnimatedVisibility(
-                visible = selectedTab != ProfileTab,
-                modifier = Modifier.padding(horizontal = 20.dp),
-                enter = fadeIn(tween(TabAnimationMs)) + expandVertically(tween(TabAnimationMs)),
-                exit = fadeOut(tween(TabAnimationMs)) + shrinkVertically(tween(TabAnimationMs))
+            // Общая шапка. На вкладке «Профиль» поверх неё плавно проявляется строка профиля
+            // (меню и «ПРОФИЛЬ»): высота шапки не меняется, поэтому страницы листаются
+            // одинаково, как и между остальными вкладками.
+            val profileBar by animateFloatAsState(
+                targetValue = if (selectedTab == ProfileTab) 1f else 0f,
+                animationSpec = tween(TabAnimationMs),
+                label = "profileBar"
+            )
+            Box(
+                modifier = Modifier
+                    .padding(horizontal = 20.dp)
+                    .layout { measurable, constraints ->
+                        val placeable = measurable.measure(constraints)
+                        // В профиле шапка ужимается до строки с кнопкой меню и небольшого зазора:
+                        // блоки профиля поднимаются вверх, а не оставляют пустое место.
+                        val profileHeight = (ProfileBarHeight + ProfileBarGap).roundToPx()
+                        val height = (placeable.height + (profileHeight - placeable.height) * profileBar)
+                            .roundToInt()
+                            .coerceAtLeast(0)
+                        layout(placeable.width, height) { placeable.place(0, 0) }
+                    }
             ) {
-                Column {
+                Column(modifier = Modifier.graphicsLayer { alpha = 1f - profileBar }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
@@ -382,6 +412,20 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
 
                     // Отступ под шапкой: при прокрутке треки уходят под неё.
                     Spacer(modifier = Modifier.height(16.dp))
+                }
+
+                if (profileBar > 0.01f) {
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .graphicsLayer { alpha = profileBar }
+                            .pointerInput(selectedTab) {
+                                // Пока открыт профиль, нажатия не должны доходить до скрытой лупы.
+                                if (selectedTab == ProfileTab) detectTapGestures { }
+                            }
+                    ) {
+                        ProfileTopBar(onOpenMenu = { profileMenuOpen = true })
+                    }
                 }
             }
 
@@ -443,7 +487,9 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
                                 onDeleteTrack = { deleteTrackTarget = it },
                                 recentCover = uiState.recent.firstOrNull(),
                                 frequentCover = uiState.lastPlayed,
-                                onOpenFolder = { openFolder = it }
+                                onOpenFolder = { openFolder = it },
+                                sort = trackSort,
+                                onSortChange = viewModel::setTrackSort
                             )
                         }
                     } else {
@@ -500,14 +546,15 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
                                 onCreate = { nameDialog = PlaylistNameTarget.Create(null) },
                                 onOpen = { openPlaylistId = it },
                                 onRename = { nameDialog = PlaylistNameTarget.Rename(it) },
-                                onDelete = { deleteTarget = it }
+                                onDelete = { deleteTarget = it },
+                                sort = playlistSort,
+                                onSortChange = viewModel::setPlaylistSort
                             )
                         }
                     }
 
                     ProfileTab -> ProfileScreen(
                         profile = profile,
-                        onOpenMenu = { profileMenuOpen = true },
                         details = profileDetails,
                         onPlayTrack = { list, track ->
                             // Очередь = список, из которого выбран трек.
@@ -530,6 +577,13 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
                         onAddToPlaylist = { trackForPlaylist = it },
                         onEditTrack = { editTarget = it },
                         onDeleteTrack = { deleteTrackTarget = it },
+                        headerAction = {
+                            SortMenuButton(
+                                options = TrackSort.entries.map { it.title },
+                                selected = trackSort.ordinal,
+                                onSelect = { viewModel.setTrackSort(TrackSort.entries[it]) }
+                            )
+                        },
                         onTrackClick = { track ->
                             // Очередь = избранное.
                             startAfterNotificationPrompt {
@@ -627,7 +681,7 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
     }
 
     editTarget?.let { track ->
-        TrackEditDialog(
+        TrackEditSheet(
             track = track,
             isEdited = track.id in uiState.editedIds,
             onSave = { title, artist, album ->
@@ -660,7 +714,10 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
         PickTracksDialog(
             tracks = uiState.library,
             selectedIds = openPlaylist.trackIds,
-            onToggle = { trackId -> viewModel.togglePlaylistTrack(openPlaylist.id, trackId) },
+            onConfirm = { selected ->
+                viewModel.setPlaylistTracks(openPlaylist.id, selected)
+                pickingTracks = false
+            },
             onDismiss = { pickingTracks = false }
         )
     }
