@@ -80,7 +80,9 @@ data class DrawerEntry(
     val id: String,
     val title: String,
     val icon: @Composable (tint: Color) -> Unit,
-    val comingSoon: Boolean = false
+    val comingSoon: Boolean = false,
+    /** Короткая пометка состояния под названием (например, «Включён»). */
+    val subtitle: String? = null
 )
 
 /**
@@ -365,15 +367,25 @@ private fun DrawerRow(entry: DrawerEntry, selected: Boolean, onClick: () -> Unit
             entry.icon(if (dimmed) SecondaryText else if (selected) Accent else Color.White)
         }
         Spacer(modifier = Modifier.width(14.dp))
-        Text(
-            text = entry.title,
-            color = if (dimmed) SecondaryText else Color.White,
-            fontSize = 16.sp,
-            fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f)
-        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = entry.title,
+                color = if (dimmed) SecondaryText else Color.White,
+                fontSize = 16.sp,
+                fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (entry.subtitle != null) {
+                Text(
+                    text = entry.subtitle,
+                    color = Accent,
+                    fontSize = 12.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
         if (dimmed) {
             Text(text = "скоро", color = SecondaryText, fontSize = 11.sp, letterSpacing = 0.5.sp)
             Spacer(modifier = Modifier.width(4.dp))

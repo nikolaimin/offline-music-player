@@ -38,41 +38,6 @@ import com.offlineplayer.music.ui.theme.Accent
 import com.offlineplayer.music.ui.theme.SecondaryText
 
 /**
- * Верхняя строка профиля: кнопка «три полоски» (боковая панель) и заголовок «ПРОФИЛЬ».
- * Показывается в общей шапке приложения на месте заголовка вкладок, поэтому переход
- * в профиль ничего не сдвигает, как и переходы между остальными вкладками.
- */
-@Composable
-fun ProfileTopBar(onOpenMenu: () -> Unit, modifier: Modifier = Modifier) {
-        Row(
-            modifier = modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .glassSurface(corner = 22.dp)
-                    .clip(CircleShape)
-                    .clickable(onClick = onOpenMenu),
-                contentAlignment = Alignment.Center
-            ) {
-                MenuIcon(color = Color.White, size = 22.dp)
-            }
-            Text(
-                text = "ПРОФИЛЬ",
-                color = Accent,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-                letterSpacing = 2.sp,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.weight(1f)
-            )
-            // Пустое место справа, чтобы заголовок оставался по центру.
-            Spacer(modifier = Modifier.size(44.dp))
-        }
-}
-
-/**
  * Профиль пользователя. Кнопка «три полоски» слева сверху открывает боковую панель
  * с редактированием; сама панель лежит поверх всего приложения (см. MusicPlayerApp).
  */

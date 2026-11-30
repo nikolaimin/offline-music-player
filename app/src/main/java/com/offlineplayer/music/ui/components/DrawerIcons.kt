@@ -74,3 +74,28 @@ fun InfoIcon(
         drawCircle(color, radius = 1.1f * k, center = Offset(12f * k, 7.9f * k))
     }
 }
+
+/** Редактирование: карандаш. */
+@Composable
+fun PencilIcon(
+    modifier: Modifier = Modifier,
+    color: Color = LocalContentColor.current,
+    size: Dp = 24.dp
+) {
+    Canvas(modifier = modifier.size(size)) {
+        val k = this.size.width / 24f
+        val body = androidx.compose.ui.graphics.Path().apply {
+            moveTo(4f * k, 20f * k)
+            lineTo(4.8f * k, 15.6f * k)
+            lineTo(15.6f * k, 4.8f * k)
+            lineTo(19.2f * k, 8.4f * k)
+            lineTo(8.4f * k, 19.2f * k)
+            close()
+        }
+        drawPath(
+            body, color,
+            style = Stroke(width = 2f * k, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
+        )
+        drawLine(color, Offset(13.4f * k, 7f * k), Offset(17f * k, 10.6f * k), 2f * k, StrokeCap.Round)
+    }
+}
