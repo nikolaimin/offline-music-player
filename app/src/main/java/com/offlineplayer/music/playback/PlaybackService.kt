@@ -38,6 +38,7 @@ class PlaybackService : MediaSessionService() {
         // Эквалайзер подключается к аудиосессии плеера и переподключается, если она сменится.
         EqualizerEngine.init(applicationContext)
         EqualizerEngine.attach(player.audioSessionId)
+        SleepTimer.attach(player)
 
         // Если файл не открылся, переходим к следующему треку, а не застреваем на ошибке.
         // Счётчик подряд идущих ошибок не даёт зациклиться, когда не играет ни один файл.
@@ -77,6 +78,7 @@ class PlaybackService : MediaSessionService() {
         mediaSession
 
     override fun onDestroy() {
+        SleepTimer.release()
         EqualizerEngine.release()
         mediaSession?.run {
             player.release()

@@ -33,6 +33,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -50,7 +51,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import androidx.media3.common.Player
+import com.offlineplayer.music.playback.SleepTimer
 import com.offlineplayer.music.playback.PlayerState
 import com.offlineplayer.music.playback.QueueState
 import com.offlineplayer.music.ui.components.Artwork
@@ -59,6 +62,7 @@ import com.offlineplayer.music.ui.components.FastForwardIcon
 import com.offlineplayer.music.ui.components.PlayPauseIcon
 import com.offlineplayer.music.ui.components.QueueItemCard
 import com.offlineplayer.music.ui.components.RewindIcon
+import com.offlineplayer.music.ui.components.SleepIcon
 import com.offlineplayer.music.ui.components.appBackground
 import com.offlineplayer.music.ui.theme.Accent
 import com.offlineplayer.music.ui.theme.Background
@@ -92,6 +96,8 @@ fun NowPlayingScreen(
     onOpenEqualizer: () -> Unit = {}
 ) {
     var showQueue by remember { mutableStateOf(false) }
+    var showSleepMenu by remember { mutableStateOf(false) }
+    val sleep by SleepTimer.state.collectAsState()
     var position by remember { mutableLongStateOf(0L) }
     var dragging by remember { mutableStateOf(false) }
     var dragValue by remember { mutableFloatStateOf(0f) }
@@ -229,6 +235,11 @@ fun NowPlayingScreen(
                 )
             }
 
+            // Режим сна; подсвечен, пока таймер запущен.
+            IconRoundButton(size = 48.dp, onClick = { showSleepMenu = true }) {
+                SleepIcon(color = if (sleep.active) Accent else SecondaryText, size = 26.dp)
+            }
+
             // Добавить текущий трек в избранное или убрать из него.
             RoundButton(
                 text = "♥",
@@ -268,6 +279,16 @@ fun NowPlayingScreen(
         Row(modifier = Modifier.fillMaxWidth()) {
             Text(formatDuration(shownValue.toLong()), color = SecondaryText, fontFamily = SecondaryFont, fontSize = 12.sp)
             Spacer(modifier = Modifier.weight(1f))
+            if (sleep.active) {
+                Text(
+                    text = if (sleep.untilTrackEnd) "Сон: до конца трека"
+                    else "Сон: ${formatDuration(sleep.remainingMs)}",
+                    color = Accent,
+                    fontFamily = SecondaryFont,
+                    fontSize = 12.sp
+                )
+                Spacer(modifier = Modifier.weight(1f))
+            }
             Text(formatDuration(duration), color = SecondaryText, fontFamily = SecondaryFont, fontSize = 12.sp)
         }
 
@@ -311,6 +332,66 @@ fun NowPlayingScreen(
 
         Spacer(modifier = Modifier.height(24.dp))
     }
+
+    if (showSleepMenu) {
+        SleepDialog(
+            active = sleep.active,
+            onDismiss = { showSleepMenu = false }
+        )
+    }
+}
+
+private val SleepMinutes = listOf(15, 30, 45, 60, 90)
+
+/** Выбор времени для режима сна. */
+@Composable
+private fun SleepDialog(active: Boolean, onDismiss: () -> Unit) {
+    Dialog(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(24.dp))
+                .background(Color(0xFF1D1D25))
+                .padding(vertical = 12.dp)
+        ) {
+            Text(
+                text = "Режим сна",
+                color = Color.White,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp)
+            )
+            SleepMinutes.forEach { minutes ->
+                SleepOption("$minutes мин") {
+                    SleepTimer.startMinutes(minutes)
+                    onDismiss()
+                }
+            }
+            SleepOption("До конца трека") {
+                SleepTimer.startEndOfTrack()
+                onDismiss()
+            }
+            if (active) {
+                SleepOption("Выключить таймер", color = Accent) {
+                    SleepTimer.cancel()
+                    onDismiss()
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SleepOption(text: String, color: Color = Color.White, onClick: () -> Unit) {
+    Text(
+        text = text,
+        color = color,
+        fontSize = 16.sp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 24.dp, vertical = 14.dp)
+    )
 }
 
 /** Круглая кнопка с нарисованной иконкой внутри. */
