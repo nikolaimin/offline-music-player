@@ -53,6 +53,11 @@ class PlayerConnection(context: Context) {
     private val _queue = MutableStateFlow(QueueState())
     val queue: StateFlow<QueueState> = _queue.asStateFlow()
 
+    private val _connectionReady = MutableStateFlow(false)
+
+    /** Связь с сервисом воспроизведения установлена (или попытка закончилась ошибкой). */
+    val connectionReady: StateFlow<Boolean> = _connectionReady.asStateFlow()
+
     private val listener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) {
             publish(player)
@@ -85,6 +90,8 @@ class PlayerConnection(context: Context) {
                     pendingAction?.invoke()
                     pendingAction = null
                 }
+                // Заставка не должна ждать вечно, даже если сервис не ответил.
+                _connectionReady.value = true
             },
             ContextCompat.getMainExecutor(appContext)
         )
