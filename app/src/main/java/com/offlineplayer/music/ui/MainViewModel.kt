@@ -493,6 +493,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         query.value = newQuery
     }
 
+    // Признаки готовности для заставки: связь с плеером и первая загрузка библиотеки.
+    val playerReady: StateFlow<Boolean> = playerConnection.connectionReady
+
+    private val firstLoadDone = MutableStateFlow(false)
+    val libraryLoaded: StateFlow<Boolean> = firstLoadDone
+
     /** Читает библиотеку заново. Повторный вызов во время загрузки игнорируется. */
     fun loadTracks() {
         if (loadJob?.isActive == true) return
@@ -502,6 +508,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 allTracks.value = repository.loadTracks()
             } finally {
                 isLoading.value = false
+                firstLoadDone.value = true
             }
         }
     }
