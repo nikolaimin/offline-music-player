@@ -23,9 +23,25 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.Alignment.Companion.CenterStart
+import com.offlineplayer.music.ui.components.InfoIcon
+import com.offlineplayer.music.ui.components.MenuIcon
+import com.offlineplayer.music.ui.components.EqualizerIcon
+import com.offlineplayer.music.ui.components.SleepIcon
+import com.offlineplayer.music.ui.screens.SleepDialog
+import com.offlineplayer.music.ui.util.formatDuration
+import com.offlineplayer.music.playback.SleepTimer
+import com.offlineplayer.music.ui.components.PencilIcon
+import com.offlineplayer.music.ui.components.SettingsIcon
+import com.offlineplayer.music.ui.components.StatsIcon
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import com.offlineplayer.music.ui.screens.ProfileTopBar
 import androidx.compose.ui.layout.layout
 import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.Box
@@ -98,13 +114,13 @@ import com.offlineplayer.music.ui.screens.ProfileScreen
 import com.offlineplayer.music.ui.theme.Accent
 import com.offlineplayer.music.ui.theme.Background
 import com.offlineplayer.music.ui.theme.CardColor
+import com.offlineplayer.music.ui.theme.SecondaryText
 
 /** Длительность анимации перехода между вкладками. */
 private const val TabAnimationMs = 300
 
-/** Высота строки профиля (кнопка меню) и зазор под ней до первого блока. */
-private val ProfileBarHeight = 44.dp
-private val ProfileBarGap = 12.dp
+/** Размер круглых кнопок шапки (меню, лупа, карандаш). */
+private val HeaderButtonSize = 46.dp
 
 private data class Tab(val title: String, val icon: String)
 
@@ -155,6 +171,11 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
     val trackSort by viewModel.trackSortState.collectAsStateWithLifecycle()
     val playlistSort by viewModel.playlistSortState.collectAsStateWithLifecycle()
     var profileMenuOpen by rememberSaveable { mutableStateOf(false) }
+    // Боковая панель с разделами и окно «О приложении».
+    var drawerOpen by rememberSaveable { mutableStateOf(false) }
+    var aboutOpen by rememberSaveable { mutableStateOf(false) }
+    var sleepOpen by rememberSaveable { mutableStateOf(false) }
+    val sleepState by SleepTimer.state.collectAsStateWithLifecycle()
     var searchText by remember { mutableStateOf("") }
     var searchOpen by rememberSaveable { mutableStateOf(searchText.isNotEmpty()) }
     val focusManager = LocalFocusManager.current
@@ -290,8 +311,8 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
     // «Назад» сворачивает поиск.
     BackHandler(enabled = searchOpen && !playerVisible) { closeSearch() }
 
-    // Эквалайзер открывается поверх плеера: «Назад» закрывает сначала его.
-    val equalizerVisible = showEqualizer && playerVisible
+    // Эквалайзер открывается поверх всего (из плеера или боковой панели): «Назад» закрывает сначала его.
+    val equalizerVisible = showEqualizer
     BackHandler(enabled = equalizerVisible) { showEqualizer = false }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -335,51 +356,47 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
                 .appBackground()
                 .padding(padding)
         ) {
-            Spacer(modifier = Modifier.height(28.dp))
-
-            // Общая шапка. На вкладке «Профиль» поверх неё плавно проявляется строка профиля
-            // (меню и «ПРОФИЛЬ»): высота шапки не меняется, поэтому страницы листаются
-            // одинаково, как и между остальными вкладками.
-            val profileBar by animateFloatAsState(
-                targetValue = if (selectedTab == ProfileTab) 1f else 0f,
-                animationSpec = tween(TabAnimationMs),
-                label = "profileBar"
-            )
-            Box(
-                modifier = Modifier
-                    .padding(horizontal = 20.dp)
-                    .layout { measurable, constraints ->
-                        val placeable = measurable.measure(constraints)
-                        // В профиле шапка ужимается до строки с кнопкой меню и небольшого зазора:
-                        // блоки профиля поднимаются вверх, а не оставляют пустое место.
-                        val profileHeight = (ProfileBarHeight + ProfileBarGap).roundToPx()
-                        val height = (placeable.height + (profileHeight - placeable.height) * profileBar)
-                            .roundToInt()
-                            .coerceAtLeast(0)
-                        layout(placeable.width, height) { placeable.place(0, 0) }
+            // Общая шапка в один ряд: меню, название вкладки и лупа (в профиле карандаш).
+            // Ряд стоит сразу под статус-баром, чтобы списку досталось как можно больше места.
+            Column(modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 6.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(HeaderButtonSize),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // Кнопка меню: открывает боковую панель.
+                    Box(
+                        modifier = Modifier
+                            .size(HeaderButtonSize)
+                            .clip(CircleShape)
+                            .background(CardColor)
+                            .clickable { drawerOpen = true },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        MenuIcon(color = Color.White, size = 24.dp)
                     }
-            ) {
-                Column(modifier = Modifier.graphicsLayer { alpha = 1f - profileBar }) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "PLANIX",
-                                color = Accent,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium,
-                                letterSpacing = 2.sp
-                            )
 
-                            Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                        text = tabs[selectedTab].title,
+                        color = Color.White,
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        modifier = Modifier.weight(1f).padding(horizontal = 16.dp)
+                    )
 
-                            Text(
-                                text = tabs[selectedTab].title,
-                                color = Color.White,
-                                fontSize = 28.sp,
-                                fontWeight = FontWeight.Medium
-                            )
+                    if (selectedTab == ProfileTab) {
+                        // Профиль: карандаш открывает панель редактирования.
+                        Box(
+                            modifier = Modifier
+                                .size(HeaderButtonSize)
+                                .clip(CircleShape)
+                                .background(CardColor)
+                                .clickable { profileMenuOpen = true },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            PencilIcon(color = Color.White, size = 22.dp)
                         }
-
+                    } else {
                         // Лупа: нажатие раскрывает поле поиска, повторное нажатие сворачивает.
                         val lupaTint by animateColorAsState(
                             targetValue = if (searchOpen) Accent else Color.White,
@@ -388,7 +405,7 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
                         )
                         Box(
                             modifier = Modifier
-                                .size(46.dp)
+                                .size(HeaderButtonSize)
                                 .clip(CircleShape)
                                 .background(CardColor)
                                 .clickable { if (searchOpen) closeSearch() else searchOpen = true },
@@ -397,43 +414,29 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
                             SearchIcon(color = lupaTint, size = 24.dp)
                         }
                     }
-
-                    // Поле поиска выезжает под заголовком.
-                    AnimatedVisibility(
-                        visible = searchOpen,
-                        enter = fadeIn(tween(250)) + expandVertically(tween(300)),
-                        exit = fadeOut(tween(200)) + shrinkVertically(tween(250))
-                    ) {
-                        Column {
-                            Spacer(modifier = Modifier.height(16.dp))
-                            SearchField(
-                                value = searchText,
-                                onValueChange = {
-                                    searchText = it
-                                    viewModel.onQueryChange(it)
-                                },
-                                onClose = closeSearch
-                            )
-                        }
-                    }
-
-                    // Отступ под шапкой: при прокрутке треки уходят под неё.
-                    Spacer(modifier = Modifier.height(16.dp))
                 }
 
-                if (profileBar > 0.01f) {
-                    Box(
-                        modifier = Modifier
-                            .matchParentSize()
-                            .graphicsLayer { alpha = profileBar }
-                            .pointerInput(selectedTab) {
-                                // Пока открыт профиль, нажатия не должны доходить до скрытой лупы.
-                                if (selectedTab == ProfileTab) detectTapGestures { }
-                            }
-                    ) {
-                        ProfileTopBar(onOpenMenu = { profileMenuOpen = true })
+                // Поле поиска выезжает под шапкой (не в профиле).
+                AnimatedVisibility(
+                    visible = searchOpen && selectedTab != ProfileTab,
+                    enter = fadeIn(tween(250)) + expandVertically(tween(300)),
+                    exit = fadeOut(tween(200)) + shrinkVertically(tween(250))
+                ) {
+                    Column {
+                        Spacer(modifier = Modifier.height(16.dp))
+                        SearchField(
+                            value = searchText,
+                            onValueChange = {
+                                searchText = it
+                                viewModel.onQueryChange(it)
+                            },
+                            onClose = closeSearch
+                        )
                     }
                 }
+
+                // Отступ под шапкой: при прокрутке треки уходят под неё.
+                Spacer(modifier = Modifier.height(12.dp))
             }
 
             HorizontalPager(
@@ -617,6 +620,121 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
         },
         onRemovePhoto = viewModel::removeAvatar
     )
+
+    // Боковая панель разделов. Разделы, которых в приложении ещё нет, помечены «скоро»:
+    // чтобы подключить новый, достаточно добавить для него запись и обработчик ниже.
+    val drawerEntries = listOf(
+        DrawerEntry("stats", "Статистика", { StatsIcon(color = it, size = 24.dp) }),
+        DrawerEntry("playlists", "Плейлисты", { PlaylistTabIcon(color = it, size = 24.dp) }),
+        DrawerEntry("favorites", "Избранное", { FavoriteTabIcon(color = it, size = 24.dp) }),
+        DrawerEntry(
+            "equalizer", "Эквалайзер", { EqualizerIcon(color = it, size = 24.dp) },
+            subtitle = if (equalizerState.available && equalizerState.enabled) "Включён" else null
+        ),
+        DrawerEntry(
+            "sleep", "Режим сна", { SleepIcon(color = it, size = 24.dp) },
+            subtitle = when {
+                !sleepState.active -> null
+                sleepState.untilTrackEnd -> "до конца трека"
+                else -> "ещё ${formatDuration(sleepState.remainingMs)}"
+            }
+        ),
+        DrawerEntry("settings", "Настройки", { SettingsIcon(color = it, size = 24.dp) }, comingSoon = true)
+    )
+    val drawerFooter = listOf(
+        DrawerEntry("about", "О приложении", { InfoIcon(color = it, size = 24.dp) })
+    )
+    val versionText = remember {
+        val info = runCatching { context.packageManager.getPackageInfo(context.packageName, 0) }.getOrNull()
+        @Suppress("DEPRECATION")
+        if (info != null) "Версия ${info.versionName} (сборка ${info.versionCode})" else ""
+    }
+    val goToTab: (Int) -> Unit = { tab -> tabScope.launch { pagerState.animateScrollToPage(tab) } }
+
+    SideDrawer(
+        visible = drawerOpen,
+        profile = profile,
+        entries = drawerEntries,
+        footerEntries = drawerFooter,
+        selectedId = when (selectedTab) {
+            1 -> "playlists"
+            2 -> "favorites"
+            ProfileTab -> "stats"
+            else -> null
+        },
+        versionText = versionText,
+        onClose = { drawerOpen = false },
+        onOpenProfile = {
+            drawerOpen = false
+            goToTab(ProfileTab)
+        },
+        onSelect = { entry ->
+            drawerOpen = false
+            when (entry.id) {
+                "stats" -> goToTab(ProfileTab)
+                "playlists" -> goToTab(1)
+                "favorites" -> goToTab(2)
+                "about" -> aboutOpen = true
+                "equalizer" -> showEqualizer = true
+                "sleep" -> if (playerState.mediaId != null) {
+                    sleepOpen = true
+                } else {
+                    Toast.makeText(context, "Сначала включите трек", Toast.LENGTH_SHORT).show()
+                }
+                else -> if (entry.comingSoon) {
+                    Toast.makeText(
+                        context,
+                        "Раздел «${entry.title}» появится в одной из следующих версий",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+        }
+    )
+
+    // Свайп вправо от левого края открывает панель. Полоса узкая и лежит в левом поле экрана
+    // (содержимое начинается с отступа 20 dp), поэтому листание вкладок и нажатия не страдают.
+    if (!drawerOpen && !playerVisible && !profileMenuOpen) {
+        Box(
+            modifier = Modifier
+                .align(CenterStart)
+                .fillMaxHeight()
+                .width(20.dp)
+                .pointerInput(Unit) {
+                    var total = 0f
+                    detectHorizontalDragGestures(
+                        onDragStart = { total = 0f },
+                        onDragEnd = { if (total > 60f) drawerOpen = true },
+                        onHorizontalDrag = { _, delta -> total += delta }
+                    )
+                }
+        )
+    }
+
+    if (sleepOpen) {
+        SleepDialog(active = sleepState.active, onDismiss = { sleepOpen = false })
+    }
+
+    if (aboutOpen) {
+        AlertDialog(
+            onDismissRequest = { aboutOpen = false },
+            containerColor = CardColor,
+            title = { Text("Planix", color = Color.White) },
+            text = {
+                Column {
+                    Text(
+                        "Музыкальный плеер для музыки на вашем телефоне. Работает без интернета.",
+                        color = SecondaryText
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(versionText, color = Accent, fontSize = 13.sp)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { aboutOpen = false }) { Text("Закрыть", color = Accent) }
+            }
+        )
+    }
 
     AnimatedVisibility(
         visible = playerVisible,

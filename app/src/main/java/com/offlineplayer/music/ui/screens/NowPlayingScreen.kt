@@ -345,7 +345,7 @@ private val SleepMinutes = listOf(15, 30, 45, 60, 90)
 
 /** Выбор времени для режима сна. */
 @Composable
-private fun SleepDialog(active: Boolean, onDismiss: () -> Unit) {
+internal fun SleepDialog(active: Boolean, onDismiss: () -> Unit) {
     Dialog(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
