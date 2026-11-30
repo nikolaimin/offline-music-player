@@ -35,6 +35,7 @@ import com.offlineplayer.music.ui.components.MenuIcon
 import com.offlineplayer.music.ui.components.EqualizerIcon
 import com.offlineplayer.music.ui.components.SleepIcon
 import com.offlineplayer.music.ui.screens.SleepDialog
+import com.offlineplayer.music.ui.screens.SettingsScreen
 import com.offlineplayer.music.ui.util.formatDuration
 import com.offlineplayer.music.playback.SleepTimer
 import com.offlineplayer.music.ui.components.PencilIcon
@@ -151,6 +152,9 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
 
     var showPlayer by rememberSaveable { mutableStateOf(false) }
     var showEqualizer by rememberSaveable { mutableStateOf(false) }
+    var showSettings by rememberSaveable { mutableStateOf(false) }
+    val appSettings by viewModel.settings.collectAsStateWithLifecycle()
+    val libraryFolders by viewModel.libraryFolders.collectAsStateWithLifecycle()
     var openFolder by rememberSaveable { mutableStateOf<LibraryFolder?>(null) }
     var openPlaylistId by rememberSaveable { mutableStateOf<Long?>(null) }
     // Трек, для которого выбирают плейлист («Добавить в плейлист»).
@@ -314,6 +318,12 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
     // Эквалайзер открывается поверх всего (из плеера или боковой панели): «Назад» закрывает сначала его.
     val equalizerVisible = showEqualizer
     BackHandler(enabled = equalizerVisible) { showEqualizer = false }
+
+    // Настройки открываются из боковой панели поверх приложения.
+    BackHandler(enabled = showSettings) { showSettings = false }
+
+    // Сворачивание приложения: запоминаем, где остановилась музыка.
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.saveResumePoint() }
 
     Box(modifier = Modifier.fillMaxSize()) {
 
@@ -639,7 +649,7 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
                 else -> "ещё ${formatDuration(sleepState.remainingMs)}"
             }
         ),
-        DrawerEntry("settings", "Настройки", { SettingsIcon(color = it, size = 24.dp) }, comingSoon = true)
+        DrawerEntry("settings", "Настройки", { SettingsIcon(color = it, size = 24.dp) })
     )
     val drawerFooter = listOf(
         DrawerEntry("about", "О приложении", { InfoIcon(color = it, size = 24.dp) })
@@ -676,6 +686,7 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
                 "favorites" -> goToTab(2)
                 "about" -> aboutOpen = true
                 "equalizer" -> showEqualizer = true
+                "settings" -> showSettings = true
                 "sleep" -> if (playerState.mediaId != null) {
                     sleepOpen = true
                 } else {
@@ -775,6 +786,23 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
             onBandChange = viewModel::setEqualizerBand,
             onBandChangeFinished = viewModel::commitEqualizer,
             onReset = viewModel::resetEqualizer
+        )
+    }
+
+    AnimatedVisibility(
+        visible = showSettings,
+        enter = slideInVertically(initialOffsetY = { it }),
+        exit = slideOutVertically(targetOffsetY = { it })
+    ) {
+        SettingsScreen(
+            settings = appSettings,
+            folders = libraryFolders,
+            versionText = versionText,
+            onClose = { showSettings = false },
+            onResumeChange = viewModel::setResumePlayback,
+            onMinDurationChange = viewModel::setMinDurationSec,
+            onFolderExcluded = viewModel::setFolderExcluded,
+            onClearStatistics = viewModel::clearStatistics
         )
     }
 

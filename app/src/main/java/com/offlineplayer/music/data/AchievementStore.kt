@@ -16,6 +16,10 @@ class AchievementStore(context: Context) {
         return result
     }
 
+    fun clearAll() {
+        prefs.edit().clear().apply()
+    }
+
     /** Отмечает достижения полученными (уже полученные не трогает) и возвращает полный набор. */
     fun unlock(ids: Collection<String>, timeMs: Long): Map<String, Long> {
         val editor = prefs.edit()

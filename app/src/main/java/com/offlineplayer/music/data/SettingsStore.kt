@@ -1,0 +1,76 @@
+package com.offlineplayer.music.data
+
+import android.content.Context
+
+/** Настройки приложения. Хранятся на телефоне в SharedPreferences, как и остальные данные. */
+class SettingsStore(context: Context) {
+
+    private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+
+    /** Возвращать последний трек и место остановки при следующем запуске. */
+    fun resumePlayback(): Boolean = prefs.getBoolean(KeyResume, true)
+
+    fun setResumePlayback(value: Boolean) {
+        prefs.edit().putBoolean(KeyResume, value).apply()
+    }
+
+    /** Треки короче этого числа секунд скрыты. 1 — как раньше: скрыты только файлы без длительности. */
+    fun minDurationSec(): Int = prefs.getInt(KeyMinDuration, DefaultMinDurationSec)
+
+    fun setMinDurationSec(value: Int) {
+        prefs.edit().putInt(KeyMinDuration, value).apply()
+    }
+
+    /** Папки (как их отдаёт [Track.folder]), музыка из которых не показывается. */
+    fun excludedFolders(): Set<String> =
+        prefs.getStringSet(KeyExcluded, emptySet()).orEmpty().toSet()
+
+    fun setExcludedFolders(folders: Set<String>) {
+        prefs.edit().putStringSet(KeyExcluded, folders).apply()
+    }
+
+    companion object {
+        const val DefaultMinDurationSec = 1
+        private const val KeyResume = "resume_playback"
+        private const val KeyMinDuration = "min_duration_sec"
+        private const val KeyExcluded = "excluded_folders"
+    }
+}
+
+/** Где остановилась музыка: очередь (id треков), номер текущего трека и позиция в нём. */
+data class ResumePoint(val trackIds: List<Long>, val index: Int, val positionMs: Long)
+
+/** Запоминает [ResumePoint], чтобы при следующем запуске вернуть плеер на то же место. */
+class ResumeStore(context: Context) {
+
+    private val prefs = context.getSharedPreferences("resume_point", Context.MODE_PRIVATE)
+
+    fun save(point: ResumePoint) {
+        prefs.edit()
+            .putString(KeyIds, point.trackIds.joinToString(","))
+            .putInt(KeyIndex, point.index)
+            .putLong(KeyPosition, point.positionMs)
+            .apply()
+    }
+
+    fun load(): ResumePoint? {
+        val ids = prefs.getString(KeyIds, null)
+            ?.split(',')
+            ?.mapNotNull { it.toLongOrNull() }
+            .orEmpty()
+        if (ids.isEmpty()) return null
+        val index = prefs.getInt(KeyIndex, 0)
+        if (index !in ids.indices) return null
+        return ResumePoint(ids, index, prefs.getLong(KeyPosition, 0L).coerceAtLeast(0L))
+    }
+
+    fun clear() {
+        prefs.edit().clear().apply()
+    }
+
+    private companion object {
+        const val KeyIds = "ids"
+        const val KeyIndex = "index"
+        const val KeyPosition = "position"
+    }
+}

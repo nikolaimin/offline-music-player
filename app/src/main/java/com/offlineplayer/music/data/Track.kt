@@ -11,7 +11,9 @@ data class Track(
     val durationMs: Long,
     val dateAddedSec: Long,
     val sizeBytes: Long = 0L,
-    val uri: Uri
+    val uri: Uri,
+    /** Папка файла относительно памяти телефона, например «Music/Rock/» (пусто, если неизвестна). */
+    val folder: String = ""
 ) {
     /** Совпадение по названию, исполнителю или альбому (без учёта регистра). */
     fun matches(query: String): Boolean =

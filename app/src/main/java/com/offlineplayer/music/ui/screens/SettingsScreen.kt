@@ -1,0 +1,398 @@
+package com.offlineplayer.music.ui.screens
+
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.offlineplayer.music.data.AppLinks
+import com.offlineplayer.music.ui.AppSettings
+import com.offlineplayer.music.ui.LibraryFolderUi
+import com.offlineplayer.music.ui.components.DialogColor
+import com.offlineplayer.music.ui.components.appBackground
+import com.offlineplayer.music.ui.profile.glassSurface
+import com.offlineplayer.music.ui.theme.Accent
+import com.offlineplayer.music.ui.theme.Background
+import com.offlineplayer.music.ui.theme.CardColor
+import com.offlineplayer.music.ui.theme.SecondaryText
+
+/** Варианты порога длительности: секунды и подпись. */
+private val DurationOptions = listOf(1 to "Все", 10 to "10 с", 30 to "30 с", 60 to "1 мин")
+
+/**
+ * Экран настроек: воспроизведение, библиотека, данные и «О приложении».
+ * Открывается поверх приложения из боковой панели, оформление как у экрана эквалайзера.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun SettingsScreen(
+    settings: AppSettings,
+    folders: List<LibraryFolderUi>,
+    versionText: String,
+    onClose: () -> Unit,
+    onResumeChange: (Boolean) -> Unit,
+    onMinDurationChange: (Int) -> Unit,
+    onFolderExcluded: (folder: String, excluded: Boolean) -> Unit,
+    onClearStatistics: () -> Unit
+) {
+    val context = LocalContext.current
+    var foldersOpen by remember { mutableStateOf(false) }
+    var confirmClear by remember { mutableStateOf(false) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Background)
+            .appBackground()
+            .systemBarsPadding()
+            .padding(horizontal = 24.dp)
+    ) {
+        // Верхняя строка: закрыть и заголовок.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            RoundButton(text = "⌄", size = 44.dp, textSize = 26, onClick = onClose)
+            Text(
+                text = "НАСТРОЙКИ",
+                color = Accent,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                letterSpacing = 2.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f)
+            )
+            Spacer(modifier = Modifier.width(44.dp))
+        }
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            SectionLabel("ВОСПРОИЗВЕДЕНИЕ")
+            SettingsCard {
+                SwitchRow(
+                    title = "Продолжать с места остановки",
+                    subtitle = "При запуске вернуть последний трек и позицию",
+                    checked = settings.resumePlayback,
+                    onChange = onResumeChange
+                )
+            }
+
+            SectionLabel("БИБЛИОТЕКА")
+            SettingsCard {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text("Короткие файлы", color = Color.White, fontSize = 16.sp)
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = "Скрывать треки короче выбранного времени (голосовые заметки, рингтоны)",
+                        color = SecondaryText,
+                        fontSize = 13.sp
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        DurationOptions.forEach { (seconds, label) ->
+                            OptionChip(
+                                text = label,
+                                selected = settings.minDurationSec == seconds,
+                                onClick = { onMinDurationChange(seconds) }
+                            )
+                        }
+                    }
+                }
+            }
+            SettingsCard {
+                ActionRow(
+                    title = "Исключённые папки",
+                    subtitle = "Не показывать музыку из выбранных папок",
+                    value = settings.excludedFolders.size.takeIf { it > 0 }?.toString(),
+                    onClick = { foldersOpen = true }
+                )
+            }
+
+            SectionLabel("ДАННЫЕ")
+            SettingsCard {
+                ActionRow(
+                    title = "Очистить статистику",
+                    subtitle = "Прослушивания, история и достижения. Избранное и плейлисты не затрагиваются",
+                    titleColor = Color(0xFFFF8A8A),
+                    onClick = { confirmClear = true }
+                )
+            }
+
+            SectionLabel("О ПРИЛОЖЕНИИ")
+            SettingsCard {
+                Column {
+                    InfoRow(title = "Planix", value = versionText)
+                    AppLinks.privacyPolicyUrl?.let { url ->
+                        ActionRow(title = "Политика конфиденциальности", onClick = {
+                            openLink(context, Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                        })
+                    }
+                    AppLinks.supportEmail?.let { email ->
+                        ActionRow(title = "Связаться с поддержкой", subtitle = email, onClick = {
+                            openLink(context, Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$email")))
+                        })
+                    }
+                }
+            }
+        }
+    }
+
+    if (foldersOpen) {
+        FoldersDialog(
+            folders = folders,
+            onToggle = onFolderExcluded,
+            onDismiss = { foldersOpen = false }
+        )
+    }
+
+    if (confirmClear) {
+        AlertDialog(
+            onDismissRequest = { confirmClear = false },
+            containerColor = DialogColor,
+            title = { Text("Очистить статистику?", color = Color.White) },
+            text = {
+                Text(
+                    "Число прослушиваний, история и достижения будут стёрты. Это нельзя отменить.",
+                    color = SecondaryText
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmClear = false
+                    onClearStatistics()
+                    Toast.makeText(context, "Статистика очищена", Toast.LENGTH_SHORT).show()
+                }) { Text("Очистить", color = Color(0xFFFF8A8A)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmClear = false }) { Text("Отмена", color = Color.White) }
+            }
+        )
+    }
+}
+
+private fun openLink(context: android.content.Context, intent: Intent) {
+    try {
+        context.startActivity(intent)
+    } catch (e: Exception) {
+        Toast.makeText(context, "Не удалось открыть ссылку", Toast.LENGTH_SHORT).show()
+    }
+}
+
+@Composable
+private fun SectionLabel(text: String) {
+    Text(
+        text = text,
+        color = Accent,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.Medium,
+        letterSpacing = 1.5.sp,
+        modifier = Modifier.padding(start = 4.dp, top = 12.dp, bottom = 2.dp)
+    )
+}
+
+@Composable
+private fun SettingsCard(content: @Composable () -> Unit) {
+    Box(modifier = Modifier.fillMaxWidth().glassSurface(corner = 22.dp)) { content() }
+}
+
+@Composable
+private fun SwitchRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onChange(!checked) }
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, color = Color.White, fontSize = 16.sp)
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(subtitle, color = SecondaryText, fontSize = 13.sp)
+        }
+        Spacer(modifier = Modifier.width(12.dp))
+        Switch(
+            checked = checked,
+            onCheckedChange = onChange,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = Color.White,
+                checkedTrackColor = Accent,
+                uncheckedThumbColor = SecondaryText,
+                uncheckedTrackColor = CardColor,
+                uncheckedBorderColor = SecondaryText
+            )
+        )
+    }
+}
+
+@Composable
+private fun ActionRow(
+    title: String,
+    onClick: () -> Unit,
+    subtitle: String? = null,
+    value: String? = null,
+    titleColor: Color = Color.White
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, color = titleColor, fontSize = 16.sp)
+            if (subtitle != null) {
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(subtitle, color = SecondaryText, fontSize = 13.sp)
+            }
+        }
+        if (value != null) {
+            Spacer(modifier = Modifier.width(12.dp))
+            Text(value, color = Accent, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+        }
+    }
+}
+
+@Composable
+private fun InfoRow(title: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(title, color = Color.White, fontSize = 16.sp, modifier = Modifier.weight(1f))
+        Text(value, color = SecondaryText, fontSize = 13.sp)
+    }
+}
+
+@Composable
+private fun OptionChip(text: String, selected: Boolean, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(20.dp)
+    Box(
+        modifier = Modifier
+            .clip(shape)
+            .background(if (selected) Accent else Accent.copy(alpha = 0.16f))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = text,
+            color = if (selected) Background else Accent,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Medium
+        )
+    }
+}
+
+/** Список папок с музыкой: отмеченные не показываются в библиотеке. Изменения применяются сразу. */
+@Composable
+private fun FoldersDialog(
+    folders: List<LibraryFolderUi>,
+    onToggle: (folder: String, excluded: Boolean) -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = DialogColor,
+        title = { Text("Исключить папки", color = Color.White) },
+        text = {
+            if (folders.isEmpty()) {
+                Text("Папки с музыкой пока не найдены.", color = SecondaryText)
+            } else {
+                LazyColumn(modifier = Modifier.heightIn(max = 360.dp)) {
+                    items(folders, key = { it.folder }) { item ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onToggle(item.folder, !item.excluded) },
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Checkbox(
+                                checked = item.excluded,
+                                onCheckedChange = { onToggle(item.folder, it) },
+                                colors = CheckboxDefaults.colors(
+                                    checkedColor = Accent,
+                                    uncheckedColor = SecondaryText,
+                                    checkmarkColor = Background
+                                )
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = item.folder.ifEmpty { "Память телефона (корень)" },
+                                    color = Color.White,
+                                    fontSize = 14.sp,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = "треков: ${item.trackCount}",
+                                    color = SecondaryText,
+                                    fontSize = 12.sp
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("Готово", color = Accent) }
+        }
+    )
+}
