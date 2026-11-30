@@ -23,6 +23,16 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.Alignment.Companion.CenterStart
+import com.offlineplayer.music.ui.components.InfoIcon
+import com.offlineplayer.music.ui.components.MenuIcon
+import com.offlineplayer.music.ui.components.SettingsIcon
+import com.offlineplayer.music.ui.components.StatsIcon
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import com.offlineplayer.music.ui.screens.ProfileTopBar
@@ -98,6 +108,7 @@ import com.offlineplayer.music.ui.screens.ProfileScreen
 import com.offlineplayer.music.ui.theme.Accent
 import com.offlineplayer.music.ui.theme.Background
 import com.offlineplayer.music.ui.theme.CardColor
+import com.offlineplayer.music.ui.theme.SecondaryText
 
 /** Длительность анимации перехода между вкладками. */
 private const val TabAnimationMs = 300
@@ -155,6 +166,9 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
     val trackSort by viewModel.trackSortState.collectAsStateWithLifecycle()
     val playlistSort by viewModel.playlistSortState.collectAsStateWithLifecycle()
     var profileMenuOpen by rememberSaveable { mutableStateOf(false) }
+    // Боковая панель с разделами и окно «О приложении».
+    var drawerOpen by rememberSaveable { mutableStateOf(false) }
+    var aboutOpen by rememberSaveable { mutableStateOf(false) }
     var searchText by remember { mutableStateOf("") }
     var searchOpen by rememberSaveable { mutableStateOf(searchText.isNotEmpty()) }
     val focusManager = LocalFocusManager.current
@@ -361,6 +375,19 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
             ) {
                 Column(modifier = Modifier.graphicsLayer { alpha = 1f - profileBar }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        // Кнопка меню: открывает боковую панель.
+                        Box(
+                            modifier = Modifier
+                                .size(46.dp)
+                                .clip(CircleShape)
+                                .background(CardColor)
+                                .clickable { drawerOpen = true },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            MenuIcon(color = Color.White, size = 24.dp)
+                        }
+                        Spacer(modifier = Modifier.width(14.dp))
+
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "PLANIX",
@@ -617,6 +644,99 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
         },
         onRemovePhoto = viewModel::removeAvatar
     )
+
+    // Боковая панель разделов. Разделы, которых в приложении ещё нет, помечены «скоро»:
+    // чтобы подключить новый, достаточно добавить для него запись и обработчик ниже.
+    val drawerEntries = listOf(
+        DrawerEntry("stats", "Статистика", { StatsIcon(color = it, size = 24.dp) }),
+        DrawerEntry("playlists", "Плейлисты", { PlaylistTabIcon(color = it, size = 24.dp) }),
+        DrawerEntry("favorites", "Избранное", { FavoriteTabIcon(color = it, size = 24.dp) }),
+        DrawerEntry("settings", "Настройки", { SettingsIcon(color = it, size = 24.dp) }, comingSoon = true)
+    )
+    val drawerFooter = listOf(
+        DrawerEntry("about", "О приложении", { InfoIcon(color = it, size = 24.dp) })
+    )
+    val versionText = remember {
+        val info = runCatching { context.packageManager.getPackageInfo(context.packageName, 0) }.getOrNull()
+        @Suppress("DEPRECATION")
+        if (info != null) "Версия ${info.versionName} (сборка ${info.versionCode})" else ""
+    }
+    val goToTab: (Int) -> Unit = { tab -> tabScope.launch { pagerState.animateScrollToPage(tab) } }
+
+    SideDrawer(
+        visible = drawerOpen,
+        profile = profile,
+        entries = drawerEntries,
+        footerEntries = drawerFooter,
+        selectedId = when (selectedTab) {
+            1 -> "playlists"
+            2 -> "favorites"
+            ProfileTab -> "stats"
+            else -> null
+        },
+        versionText = versionText,
+        onClose = { drawerOpen = false },
+        onOpenProfile = {
+            drawerOpen = false
+            goToTab(ProfileTab)
+        },
+        onSelect = { entry ->
+            drawerOpen = false
+            when (entry.id) {
+                "stats" -> goToTab(ProfileTab)
+                "playlists" -> goToTab(1)
+                "favorites" -> goToTab(2)
+                "about" -> aboutOpen = true
+                else -> if (entry.comingSoon) {
+                    Toast.makeText(
+                        context,
+                        "Раздел «${entry.title}» появится в одной из следующих версий",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+        }
+    )
+
+    // Свайп вправо от левого края открывает панель. Полоса узкая и лежит в левом поле экрана
+    // (содержимое начинается с отступа 20 dp), поэтому листание вкладок и нажатия не страдают.
+    if (!drawerOpen && !playerVisible && !profileMenuOpen) {
+        Box(
+            modifier = Modifier
+                .align(CenterStart)
+                .fillMaxHeight()
+                .width(20.dp)
+                .pointerInput(Unit) {
+                    var total = 0f
+                    detectHorizontalDragGestures(
+                        onDragStart = { total = 0f },
+                        onDragEnd = { if (total > 60f) drawerOpen = true },
+                        onHorizontalDrag = { _, delta -> total += delta }
+                    )
+                }
+        )
+    }
+
+    if (aboutOpen) {
+        AlertDialog(
+            onDismissRequest = { aboutOpen = false },
+            containerColor = CardColor,
+            title = { Text("Planix", color = Color.White) },
+            text = {
+                Column {
+                    Text(
+                        "Музыкальный плеер для музыки на вашем телефоне. Работает без интернета.",
+                        color = SecondaryText
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(versionText, color = Accent, fontSize = 13.sp)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { aboutOpen = false }) { Text("Закрыть", color = Accent) }
+            }
+        )
+    }
 
     AnimatedVisibility(
         visible = playerVisible,
