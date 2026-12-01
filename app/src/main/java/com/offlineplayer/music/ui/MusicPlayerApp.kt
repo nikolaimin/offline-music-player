@@ -37,6 +37,7 @@ import com.offlineplayer.music.ui.components.SleepIcon
 import com.offlineplayer.music.ui.screens.SleepDialog
 import com.offlineplayer.music.ui.screens.SettingsScreen
 import com.offlineplayer.music.ui.util.formatDuration
+import com.offlineplayer.music.playback.QueueAddResult
 import com.offlineplayer.music.playback.SleepTimer
 import com.offlineplayer.music.ui.components.PencilIcon
 import com.offlineplayer.music.ui.components.SettingsIcon
@@ -180,6 +181,20 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
     var aboutOpen by rememberSaveable { mutableStateOf(false) }
     var sleepOpen by rememberSaveable { mutableStateOf(false) }
     val sleepState by SleepTimer.state.collectAsStateWithLifecycle()
+
+    // «Играть следующим» и «Добавить в очередь» из меню трека; короткое подтверждение тостом.
+    val queueResultToast: (QueueAddResult) -> Unit = { result ->
+        when (result) {
+            QueueAddResult.PlayNext ->
+                Toast.makeText(context, "Будет играть следующим", Toast.LENGTH_SHORT).show()
+            QueueAddResult.Added ->
+                Toast.makeText(context, "Добавлено в очередь", Toast.LENGTH_SHORT).show()
+            QueueAddResult.Started -> Unit
+        }
+    }
+    val playNextAction: (Track) -> Unit = { queueResultToast(viewModel.playNext(it)) }
+    val addToQueueAction: (Track) -> Unit = { queueResultToast(viewModel.addToQueue(it)) }
+    val skipSilence by viewModel.skipSilenceState.collectAsStateWithLifecycle()
     var searchText by remember { mutableStateOf("") }
     var searchOpen by rememberSaveable { mutableStateOf(searchText.isNotEmpty()) }
     val focusManager = LocalFocusManager.current
@@ -479,6 +494,8 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
                                 isPlaying = playerState.isPlaying,
                                 favoriteIds = uiState.favoriteIds,
                                 onToggleFavorite = viewModel::toggleFavorite,
+                                onPlayNext = playNextAction,
+                                onAddToQueue = addToQueueAction,
                                 onAddToPlaylist = { trackForPlaylist = it },
                                 onEditTrack = { editTarget = it },
                                 onDeleteTrack = { deleteTrackTarget = it },
@@ -502,6 +519,8 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
                                 onTrackClick = onTrackClick,
                                 favoriteIds = uiState.favoriteIds,
                                 onToggleFavorite = viewModel::toggleFavorite,
+                                onPlayNext = playNextAction,
+                                onAddToQueue = addToQueueAction,
                                 onAddToPlaylist = { trackForPlaylist = it },
                                 onEditTrack = { editTarget = it },
                                 onDeleteTrack = { deleteTrackTarget = it },
@@ -545,6 +564,8 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
                                 isPlaying = playerState.isPlaying,
                                 favoriteIds = uiState.favoriteIds,
                                 onToggleFavorite = viewModel::toggleFavorite,
+                                onPlayNext = playNextAction,
+                                onAddToQueue = addToQueueAction,
                                 onAddToPlaylist = { trackForPlaylist = it },
                                 onEditTrack = { editTarget = it },
                                 onDeleteTrack = { deleteTrackTarget = it },
@@ -594,6 +615,8 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
                         isPlaying = playerState.isPlaying,
                         favoriteIds = uiState.favoriteIds,
                         onToggleFavorite = viewModel::toggleFavorite,
+                        onPlayNext = playNextAction,
+                        onAddToQueue = addToQueueAction,
                         onAddToPlaylist = { trackForPlaylist = it },
                         onEditTrack = { editTarget = it },
                         onDeleteTrack = { deleteTrackTarget = it },
@@ -769,7 +792,10 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
                 playerState.mediaId?.toLongOrNull()?.let(viewModel::toggleFavorite)
             },
             equalizerEnabled = equalizerState.available && equalizerState.enabled,
-            onOpenEqualizer = { showEqualizer = true }
+            onOpenEqualizer = { showEqualizer = true },
+            skipSilence = skipSilence,
+            onSpeedChange = viewModel::setPlaybackSpeed,
+            onSkipSilenceChange = viewModel::setSkipSilence
         )
     }
 

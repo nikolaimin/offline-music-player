@@ -27,6 +27,7 @@ import com.offlineplayer.music.data.TrackSort
 import com.offlineplayer.music.playback.EqualizerEngine
 import com.offlineplayer.music.playback.EqualizerState
 import com.offlineplayer.music.playback.PlayerConnection
+import com.offlineplayer.music.playback.QueueAddResult
 import com.offlineplayer.music.playback.PlayerState
 import com.offlineplayer.music.playback.QueueState
 import com.offlineplayer.music.ui.profile.Achievement
@@ -669,6 +670,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun commitEqualizer() = EqualizerEngine.commit()
 
     fun resetEqualizer() = EqualizerEngine.reset()
+
+    private val skipSilence = MutableStateFlow(settingsStore.skipSilence())
+    val skipSilenceState: StateFlow<Boolean> = skipSilence
+
+    fun setPlaybackSpeed(speed: Float) = playerConnection.setSpeed(speed)
+
+    fun setSkipSilence(enabled: Boolean) {
+        settingsStore.setSkipSilence(enabled)
+        skipSilence.value = enabled
+        playerConnection.setSkipSilence(enabled)
+    }
+
+    fun playNext(track: Track): QueueAddResult = playerConnection.playNext(track)
+
+    fun addToQueue(track: Track): QueueAddResult = playerConnection.addToQueue(track)
 
     fun togglePlayPause() = playerConnection.togglePlayPause()
 

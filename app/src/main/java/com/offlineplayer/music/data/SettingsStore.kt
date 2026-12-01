@@ -14,6 +14,13 @@ class SettingsStore(context: Context) {
         prefs.edit().putBoolean(KeyResume, value).apply()
     }
 
+    /** Пропускать длинные паузы тишины в треках. */
+    fun skipSilence(): Boolean = prefs.getBoolean(KeySkipSilence, false)
+
+    fun setSkipSilence(value: Boolean) {
+        prefs.edit().putBoolean(KeySkipSilence, value).apply()
+    }
+
     /** Треки короче этого числа секунд скрыты. 1 — как раньше: скрыты только файлы без длительности. */
     fun minDurationSec(): Int = prefs.getInt(KeyMinDuration, DefaultMinDurationSec)
 
@@ -33,6 +40,7 @@ class SettingsStore(context: Context) {
         const val DefaultMinDurationSec = 1
         private const val KeyResume = "resume_playback"
         private const val KeyMinDuration = "min_duration_sec"
+        private const val KeySkipSilence = "skip_silence"
         private const val KeyExcluded = "excluded_folders"
     }
 }

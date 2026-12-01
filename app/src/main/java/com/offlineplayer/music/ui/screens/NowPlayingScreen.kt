@@ -31,6 +31,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -94,10 +96,14 @@ fun NowPlayingScreen(
     isFavorite: Boolean = false,
     onToggleFavorite: () -> Unit = {},
     equalizerEnabled: Boolean = false,
-    onOpenEqualizer: () -> Unit = {}
+    onOpenEqualizer: () -> Unit = {},
+    skipSilence: Boolean = false,
+    onSpeedChange: (Float) -> Unit = {},
+    onSkipSilenceChange: (Boolean) -> Unit = {}
 ) {
     var showQueue by remember { mutableStateOf(false) }
     var showSleepMenu by remember { mutableStateOf(false) }
+    var showSpeedMenu by remember { mutableStateOf(false) }
     val sleep by SleepTimer.state.collectAsState()
     var position by remember { mutableLongStateOf(0L) }
     var dragging by remember { mutableStateOf(false) }
@@ -290,6 +296,19 @@ fun NowPlayingScreen(
                 )
                 Spacer(modifier = Modifier.weight(1f))
             }
+            // Скорость воспроизведения: подсвечена, если отличается от обычной.
+            Text(
+                text = "${formatSpeed(state.speed)}×",
+                color = if (state.speed != 1f || skipSilence) Accent else SecondaryText,
+                fontFamily = SecondaryFont,
+                fontSize = 12.sp,
+                modifier = Modifier
+                    .clip(BlockShape)
+                    .background(Accent.copy(alpha = 0.14f))
+                    .clickable { showSpeedMenu = true }
+                    .padding(horizontal = 10.dp, vertical = 4.dp)
+            )
+            Spacer(modifier = Modifier.weight(1f))
             Text(formatDuration(duration), color = SecondaryText, fontFamily = SecondaryFont, fontSize = 12.sp)
         }
 
@@ -334,11 +353,90 @@ fun NowPlayingScreen(
         Spacer(modifier = Modifier.height(24.dp))
     }
 
+    if (showSpeedMenu) {
+        SpeedDialog(
+            speed = state.speed,
+            skipSilence = skipSilence,
+            onSpeedChange = onSpeedChange,
+            onSkipSilenceChange = onSkipSilenceChange,
+            onDismiss = { showSpeedMenu = false }
+        )
+    }
+
     if (showSleepMenu) {
         SleepDialog(
             active = sleep.active,
             onDismiss = { showSleepMenu = false }
         )
+    }
+}
+
+private val SpeedOptions = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f)
+
+/** 1.0 -> «1», 1.25 -> «1.25», 0.5 -> «0.5»: без лишних нулей. */
+private fun formatSpeed(speed: Float): String =
+    if (speed % 1f == 0f) speed.toInt().toString() else speed.toString().trimEnd('0')
+
+/** Скорость воспроизведения и пропуск тишины. */
+@Composable
+private fun SpeedDialog(
+    speed: Float,
+    skipSilence: Boolean,
+    onSpeedChange: (Float) -> Unit,
+    onSkipSilenceChange: (Boolean) -> Unit,
+    onDismiss: () -> Unit
+) {
+    Dialog(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(BlockShape)
+                .background(Color(0xFF1D1D25))
+                .padding(vertical = 12.dp)
+        ) {
+            Text(
+                text = "Воспроизведение",
+                color = Color.White,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp)
+            )
+            SpeedOptions.forEach { option ->
+                val selected = option == speed
+                SleepOption(
+                    text = if (option == 1f) "Обычная (1×)" else "${formatSpeed(option)}×",
+                    color = if (selected) Accent else Color.White
+                ) {
+                    onSpeedChange(option)
+                    onDismiss()
+                }
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onSkipSilenceChange(!skipSilence) }
+                    .padding(horizontal = 24.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Пропускать тишину",
+                    color = Color.White,
+                    fontSize = 16.sp,
+                    modifier = Modifier.weight(1f)
+                )
+                Switch(
+                    checked = skipSilence,
+                    onCheckedChange = onSkipSilenceChange,
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = Color.White,
+                        checkedTrackColor = Accent,
+                        uncheckedThumbColor = SecondaryText,
+                        uncheckedTrackColor = CardColor,
+                        uncheckedBorderColor = SecondaryText
+                    )
+                )
+            }
+        }
     }
 }
 
