@@ -169,6 +169,7 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
     var musicSection by rememberSaveable { mutableStateOf(MusicSection.Tracks) }
     var openGroupKey by rememberSaveable { mutableStateOf<String?>(null) }
     var openPlaylistId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var openSmartId by rememberSaveable { mutableStateOf<Long?>(null) }
     // Трек, для которого выбирают плейлист («Добавить в плейлист»).
     var trackForPlaylist by remember { mutableStateOf<Long?>(null) }
     var nameDialog by remember { mutableStateOf<PlaylistNameTarget?>(null) }
@@ -339,6 +340,10 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
     BackHandler(enabled = openPlaylist != null && selectedTab == 1 && !playerVisible) {
         openPlaylistId = null
     }
+
+    // Открытая умная подборка закрывается так же.
+    val openSmart = uiState.smartLists.firstOrNull { it.id == openSmartId }
+    BackHandler(enabled = openSmart != null && selectedTab == 1 && !playerVisible) { openSmartId = null }
 
     // «Назад» сворачивает поиск.
     BackHandler(enabled = searchOpen && !playerVisible) { closeSearch() }
@@ -681,8 +686,31 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
                                     }
                                 }
                             )
+                        } else if (openSmart != null) {
+                            FolderScreen(
+                                title = openSmart.title,
+                                tracks = openSmart.tracks,
+                                emptyText = openSmart.emptyText,
+                                currentTrackId = playerState.mediaId?.toLongOrNull(),
+                                isPlaying = playerState.isPlaying,
+                                favoriteIds = uiState.favoriteIds,
+                                onToggleFavorite = viewModel::toggleFavorite,
+                                onPlayNext = playNextAction,
+                                onAddToQueue = addToQueueAction,
+                                onAddToPlaylist = { trackForPlaylist = it },
+                                onEditTrack = { editTarget = it },
+                                onDeleteTrack = { deleteTrackTarget = it },
+                                onBack = { openSmartId = null },
+                                onTrackClick = { track ->
+                                    startAfterNotificationPrompt {
+                                        viewModel.playTrackFrom(openSmart.tracks, track)
+                                    }
+                                }
+                            )
                         } else {
                             PlaylistsScreen(
+                                smartLists = uiState.smartLists,
+                                onOpenSmart = { openSmartId = it },
                                 playlists = uiState.playlists,
                                 onCreate = { nameDialog = PlaylistNameTarget.Create(null) },
                                 onOpen = { openPlaylistId = it },
