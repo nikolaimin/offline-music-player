@@ -107,7 +107,8 @@ fun NowPlayingScreen(
 ) {
     var showQueue by remember { mutableStateOf(false) }
     var showLyrics by remember { mutableStateOf(false) }
-    val lyricsStore = remember { LyricsStore(context = androidx.compose.ui.platform.LocalContext.current.applicationContext) }
+    val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    val lyricsStore = remember { LyricsStore(appContext) }
     var showSleepMenu by remember { mutableStateOf(false) }
     var showSpeedMenu by remember { mutableStateOf(false) }
     val sleep by SleepTimer.state.collectAsState()
