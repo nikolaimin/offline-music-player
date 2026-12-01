@@ -187,17 +187,21 @@ object EqualizerEngine {
     private fun levelsForPreset(index: Int, freqsHz: List<Int>, min: Int, max: Int): List<Int> {
         val gains = EqualizerPresets[index].gainsDb
         return freqsHz.map { hz ->
-            (gainAt(hz.toFloat(), gains) * 100f).roundToInt().coerceIn(min, max)
+            (presetGainAt(hz.toFloat(), gains) * 100f).roundToInt().coerceIn(min, max)
         }
     }
+}
 
-    private fun gainAt(freqHz: Float, gains: List<Float>): Float {
-        val refs = PresetReferenceHz
-        if (freqHz <= refs.first()) return gains.first()
-        if (freqHz >= refs.last()) return gains.last()
+/**
+ * Усиление пресета на частоте [freqHz]: между опорными частотами считается по логарифму частоты,
+ * за краями берётся крайнее значение. [gains] даны на частотах [PresetReferenceHz].
+ */
+internal fun presetGainAt(freqHz: Float, gains: List<Float>): Float {
+    val refs = PresetReferenceHz
+    if (freqHz <= refs.first()) return gains.first()
+    if (freqHz >= refs.last()) return gains.last()
 
-        val i = refs.indexOfLast { it <= freqHz }
-        val t = (ln(freqHz) - ln(refs[i])) / (ln(refs[i + 1]) - ln(refs[i]))
-        return gains[i] + (gains[i + 1] - gains[i]) * t
-    }
+    val i = refs.indexOfLast { it <= freqHz }
+    val t = (ln(freqHz) - ln(refs[i])) / (ln(refs[i + 1]) - ln(refs[i]))
+    return gains[i] + (gains[i + 1] - gains[i]) * t
 }

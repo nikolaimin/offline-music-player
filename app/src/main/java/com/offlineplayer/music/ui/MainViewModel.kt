@@ -60,7 +60,7 @@ private const val ListenThresholdMs = 10_000L
  * Для коротких треков (голосовые сообщения и т.п.) порог ниже: достаточно проиграть половину,
  * иначе такой трек закончится раньше порога и никогда не попадёт в «Часто прослушиваемые».
  */
-private fun listenThresholdMs(durationMs: Long): Long =
+internal fun listenThresholdMs(durationMs: Long): Long =
     if (durationMs > 0L) minOf(ListenThresholdMs, maxOf(1_000L, durationMs / 2)) else ListenThresholdMs
 
 /** Плейлист для показа на экране. */
