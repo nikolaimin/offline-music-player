@@ -70,7 +70,12 @@ import com.offlineplayer.music.ui.components.appBackground
 import com.offlineplayer.music.ui.components.LyricsIcon
 import com.offlineplayer.music.ui.components.LyricsPanel
 import com.offlineplayer.music.ui.components.WaveformSeekBar
+import com.offlineplayer.music.data.LyricsData
+import com.offlineplayer.music.data.LyricsFetcher
+import com.offlineplayer.music.data.LyricsResult
 import com.offlineplayer.music.data.LyricsStore
+import com.offlineplayer.music.data.parseLrc
+import com.offlineplayer.music.ui.components.LyricsStatus
 import com.offlineplayer.music.ui.theme.Accent
 import com.offlineplayer.music.ui.theme.Background
 import com.offlineplayer.music.ui.theme.CardColor
@@ -192,16 +197,56 @@ fun NowPlayingScreen(
         ) { mode ->
             if (mode == 2) {
                 val lyricsTrackId = state.mediaId?.toLongOrNull()
-                var lyricsText by remember(lyricsTrackId) {
-                    mutableStateOf(lyricsTrackId?.let { lyricsStore.get(it) }.orEmpty())
+                var lyrics by remember(lyricsTrackId) {
+                    mutableStateOf(lyricsTrackId?.let { lyricsStore.get(it) } ?: LyricsData())
                 }
+                var lyricsStatus by remember(lyricsTrackId) { mutableStateOf(LyricsStatus.Idle) }
+                var retryTick by remember(lyricsTrackId) { mutableStateOf(0) }
+                val syncedLines = remember(lyrics.synced) { parseLrc(lyrics.synced) }
+
+                // Автопоиск: при открытии текста у трека, где его ещё нет.
+                LaunchedEffect(lyricsTrackId, retryTick, state.durationMs) {
+                    val id = lyricsTrackId ?: return@LaunchedEffect
+                    if (!lyrics.isEmpty || lyrics.userMade) return@LaunchedEffect
+                    if (state.durationMs <= 0L) return@LaunchedEffect
+                    if (retryTick == 0 && lyricsStore.recentlyNotFound(id)) {
+                        lyricsStatus = LyricsStatus.NotFound
+                        return@LaunchedEffect
+                    }
+                    lyricsStatus = LyricsStatus.Searching
+                    when (val r = LyricsFetcher.find(state.title, state.artist, state.album, (state.durationMs / 1000).toInt())) {
+                        is LyricsResult.Found -> {
+                            lyricsStore.saveFound(id, r.plain, r.synced)
+                            lyrics = lyricsStore.get(id)
+                            lyricsStatus = LyricsStatus.Idle
+                        }
+                        LyricsResult.NotFound -> {
+                            lyricsStore.markNotFound(id)
+                            lyricsStatus = LyricsStatus.NotFound
+                        }
+                        LyricsResult.NetworkError -> lyricsStatus = LyricsStatus.NetworkError
+                    }
+                }
+
                 LyricsPanel(
-                    text = lyricsText,
+                    plain = lyrics.plain,
+                    synced = syncedLines,
+                    status = lyricsStatus,
+                    positionMs = shownValue.toLong(),
                     onSave = {
                         if (lyricsTrackId != null) {
-                            lyricsStore.set(lyricsTrackId, it)
-                            lyricsText = it.trim()
+                            lyricsStore.saveUser(lyricsTrackId, it)
+                            lyrics = lyricsStore.get(lyricsTrackId)
+                            lyricsStatus = LyricsStatus.Idle
                         }
+                    },
+                    onSeekTo = { ms ->
+                        onSeek(ms)
+                        position = ms
+                    },
+                    onRetry = {
+                        if (lyricsTrackId != null) lyricsStore.clearNotFound(lyricsTrackId)
+                        retryTick++
                     },
                     modifier = Modifier.padding(vertical = 4.dp)
                 )

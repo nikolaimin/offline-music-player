@@ -1,6 +1,17 @@
 package com.offlineplayer.music.ui.components
 
 import androidx.compose.foundation.background
+import com.offlineplayer.music.data.currentLrcIndex
+import com.offlineplayer.music.data.LrcLine
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -58,18 +69,28 @@ fun LyricsIcon(color: Color, size: Dp = 22.dp) {
     }
 }
 
+/** Что показывает панель, пока текста нет. */
+enum class LyricsStatus { Idle, Searching, NotFound, NetworkError }
+
 /**
- * Текст песни текущего трека. Если текста нет, предлагает добавить свой; кнопка «Изменить»
- * открывает редактор. Сохранение — через [onSave] (пустой текст удаляет запись).
+ * Текст песни текущего трека. С отметками времени ([synced]) строки подсвечиваются в такт
+ * музыке, прокручиваются сами, а нажатие на строку перематывает трек ([onSeekTo]).
+ * Без отметок показывается обычный текст. «Изменить» открывает редактор своего текста.
  */
 @Composable
 fun LyricsPanel(
-    text: String,
+    plain: String,
+    synced: List<LrcLine>,
+    status: LyricsStatus,
+    positionMs: Long,
     onSave: (String) -> Unit,
+    onSeekTo: (Long) -> Unit,
+    onRetry: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var editing by remember { mutableStateOf(false) }
-    var draft by remember(editing) { mutableStateOf(text) }
+    var draft by remember(editing) { mutableStateOf(plain) }
+    val hasText = plain.isNotBlank() || synced.isNotEmpty()
 
     Column(
         modifier = modifier
@@ -94,7 +115,7 @@ fun LyricsPanel(
                     editing = false
                 }
             } else {
-                PanelAction(if (text.isBlank()) "Добавить" else "Изменить", Accent) { editing = true }
+                PanelAction(if (hasText) "Изменить" else "Добавить", Accent) { editing = true }
             }
         }
         Spacer(modifier = Modifier.height(10.dp))
@@ -117,17 +138,9 @@ fun LyricsPanel(
                     }
                 }
             )
-            text.isBlank() -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(
-                    text = "Для этого трека текста пока нет.\nНажмите «Добавить», чтобы вставить свой.",
-                    color = SecondaryText,
-                    fontFamily = SecondaryFont,
-                    fontSize = 14.sp,
-                    lineHeight = 22.sp
-                )
-            }
-            else -> Text(
-                text = text,
+            synced.isNotEmpty() -> SyncedLyrics(synced, positionMs, onSeekTo)
+            plain.isNotBlank() -> Text(
+                text = plain,
                 color = Color.White,
                 fontSize = 17.sp,
                 lineHeight = 28.sp,
@@ -135,6 +148,66 @@ fun LyricsPanel(
                     .fillMaxWidth()
                     .weight(1f)
                     .verticalScroll(rememberScrollState())
+            )
+            else -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    val message = when (status) {
+                        LyricsStatus.Searching -> "Ищем текст…"
+                        LyricsStatus.NetworkError -> "Не удалось связаться с сервером.\nПроверьте интернет."
+                        LyricsStatus.NotFound -> "Текст не найден.\nМожно добавить свой."
+                        LyricsStatus.Idle -> "Для этого трека текста пока нет."
+                    }
+                    Text(
+                        text = message,
+                        color = SecondaryText,
+                        fontFamily = SecondaryFont,
+                        fontSize = 14.sp,
+                        lineHeight = 22.sp,
+                        textAlign = TextAlign.Center
+                    )
+                    if (status == LyricsStatus.NotFound || status == LyricsStatus.NetworkError || status == LyricsStatus.Idle) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        PanelAction("Искать снова", Accent, onRetry)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SyncedLyrics(lines: List<LrcLine>, positionMs: Long, onSeekTo: (Long) -> Unit) {
+    val current = currentLrcIndex(lines, positionMs + 250)
+    val listState = rememberLazyListState()
+
+    // Текущая строка держится примерно в верхней трети панели.
+    LaunchedEffect(current) {
+        if (current >= 0) listState.animateScrollToItem((current - 2).coerceAtLeast(0))
+    }
+
+    LazyColumn(
+        state = listState,
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = 120.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        itemsIndexed(lines) { index, line ->
+            val active = index == current
+            val color by animateColorAsState(
+                targetValue = if (active) Color.White else SecondaryText.copy(alpha = 0.75f),
+                animationSpec = tween(250),
+                label = "lyricColor"
+            )
+            Text(
+                text = line.text.ifBlank { "♪" },
+                color = color,
+                fontSize = if (active) 20.sp else 17.sp,
+                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                lineHeight = 28.sp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(BlockShape)
+                    .clickable { onSeekTo(line.timeMs) }
             )
         }
     }
