@@ -201,6 +201,7 @@ fun EqualizerScreen(
                         }
                     }
                 }
+            }
 
             // Дополнительные эффекты: показываются только те, что поддерживает телефон.
             if (state.bassSupported || state.virtualizerSupported || state.loudnessSupported) {
