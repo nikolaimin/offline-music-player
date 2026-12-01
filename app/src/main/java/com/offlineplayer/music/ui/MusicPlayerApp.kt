@@ -13,6 +13,10 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -90,6 +94,11 @@ import com.offlineplayer.music.data.Track
 import com.offlineplayer.music.data.TrackSort
 import com.offlineplayer.music.ui.components.SortMenuButton
 import com.offlineplayer.music.ui.components.LibraryFolder
+import com.offlineplayer.music.ui.components.MusicSection
+import com.offlineplayer.music.ui.components.MusicSectionChips
+import com.offlineplayer.music.ui.components.groupByAlbum
+import com.offlineplayer.music.ui.components.groupByArtist
+import com.offlineplayer.music.ui.screens.GroupsScreen
 import com.offlineplayer.music.ui.components.AddToPlaylistDialog
 import com.offlineplayer.music.ui.components.MiniPlayer
 import com.offlineplayer.music.ui.components.PickTracksDialog
@@ -157,6 +166,8 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
     val appSettings by viewModel.settings.collectAsStateWithLifecycle()
     val libraryFolders by viewModel.libraryFolders.collectAsStateWithLifecycle()
     var openFolder by rememberSaveable { mutableStateOf<LibraryFolder?>(null) }
+    var musicSection by rememberSaveable { mutableStateOf(MusicSection.Tracks) }
+    var openGroupKey by rememberSaveable { mutableStateOf<String?>(null) }
     var openPlaylistId by rememberSaveable { mutableStateOf<Long?>(null) }
     // Трек, для которого выбирают плейлист («Добавить в плейлист»).
     var trackForPlaylist by remember { mutableStateOf<Long?>(null) }
@@ -320,6 +331,8 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
     // Если открыта папка, «Назад» возвращает к библиотеке.
     val folderVisible = openFolder != null && !uiState.hasQuery
     BackHandler(enabled = folderVisible && !playerVisible) { openFolder = null }
+    // Открытый альбом или исполнитель закрывается так же.
+    BackHandler(enabled = openGroupKey != null && !playerVisible) { openGroupKey = null }
 
     // Если открыт плейлист (его могли удалить), «Назад» возвращает к списку плейлистов.
     val openPlaylist = uiState.playlists.firstOrNull { it.id == openPlaylistId }
@@ -507,7 +520,91 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
                                     }
                                 }
                             )
-                        } else {
+                        } else Column(modifier = Modifier.fillMaxSize()) {
+                            val groups = remember(uiState.tracks, musicSection) {
+                                when (musicSection) {
+                                    MusicSection.Albums -> groupByAlbum(uiState.tracks)
+                                    MusicSection.Artists -> groupByArtist(uiState.tracks)
+                                    MusicSection.Tracks -> emptyList()
+                                }
+                            }
+                            val openGroup = groups.firstOrNull { it.key == openGroupKey }
+                            AnimatedVisibility(
+                                visible = openGroup == null,
+                                enter = expandVertically(tween(260)) + fadeIn(tween(260)),
+                                exit = shrinkVertically(tween(220)) + fadeOut(tween(160))
+                            ) {
+                                Column {
+                                    Spacer(modifier = Modifier.height(10.dp))
+                                    MusicSectionChips(
+                                        selected = musicSection,
+                                        onSelect = {
+                                            musicSection = it
+                                            openGroupKey = null
+                                        },
+                                        modifier = Modifier.padding(end = 20.dp)
+                                    )
+                                }
+                            }
+                            // Плавный переход между разделами и при открытии/закрытии альбома.
+                            AnimatedContent(
+                                targetState = musicSection to openGroupKey,
+                                modifier = Modifier.weight(1f),
+                                transitionSpec = {
+                                    val (fromSection, fromKey) = initialState
+                                    val (toSection, toKey) = targetState
+                                    val dir = when {
+                                        fromKey == null && toKey != null -> 1
+                                        fromKey != null && toKey == null -> -1
+                                        toSection.ordinal > fromSection.ordinal -> 1
+                                        else -> -1
+                                    }
+                                    (slideInHorizontally(tween(300)) { it / 4 * dir } + fadeIn(tween(300)))
+                                        .togetherWith(
+                                            slideOutHorizontally(tween(300)) { -it / 4 * dir } + fadeOut(tween(200))
+                                        )
+                                },
+                                label = "musicSection"
+                            ) { (shownSection, shownKey) ->
+                            val shownGroups = remember(uiState.tracks, shownSection) {
+                                when (shownSection) {
+                                    MusicSection.Albums -> groupByAlbum(uiState.tracks)
+                                    MusicSection.Artists -> groupByArtist(uiState.tracks)
+                                    MusicSection.Tracks -> emptyList()
+                                }
+                            }
+                            val shownGroup = shownGroups.firstOrNull { it.key == shownKey }
+                            Column(modifier = Modifier.fillMaxSize()) {
+                            if (shownGroup != null) {
+                                FolderScreen(
+                                    title = shownGroup.title,
+                                    tracks = shownGroup.tracks,
+                                    emptyText = "Нет треков",
+                                    currentTrackId = playerState.mediaId?.toLongOrNull(),
+                                    isPlaying = playerState.isPlaying,
+                                    favoriteIds = uiState.favoriteIds,
+                                    onToggleFavorite = viewModel::toggleFavorite,
+                                    onPlayNext = playNextAction,
+                                    onAddToQueue = addToQueueAction,
+                                    onAddToPlaylist = { trackForPlaylist = it },
+                                    onEditTrack = { editTarget = it },
+                                    onDeleteTrack = { deleteTrackTarget = it },
+                                    onBack = { openGroupKey = null },
+                                    onTrackClick = { track ->
+                                        // Очередь = содержимое альбома или исполнителя.
+                                        startAfterNotificationPrompt {
+                                            viewModel.playTrackFrom(shownGroup.tracks, track)
+                                        }
+                                    }
+                                )
+                            } else if (shownSection != MusicSection.Tracks) {
+                                Spacer(modifier = Modifier.height(10.dp))
+                                GroupsScreen(
+                                    groups = shownGroups,
+                                    emptyText = if (uiState.hasQuery) "Ничего не найдено" else "Музыка на телефоне не найдена",
+                                    onOpen = { openGroupKey = it.key }
+                                )
+                            } else {
                             // Заголовок «Ваша библиотека» лежит внутри списка и прокручивается с музыкой.
                             LibraryScreen(
                                 title = "Ваша библиотека · ${uiState.totalCount}",
@@ -530,6 +627,9 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
                                 sort = trackSort,
                                 onSortChange = viewModel::setTrackSort
                             )
+                            }
+                            }
+                            }
                         }
                     } else {
                         Column(modifier = Modifier.padding(end = 20.dp)) {
