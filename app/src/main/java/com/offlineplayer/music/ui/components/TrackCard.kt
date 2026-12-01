@@ -86,6 +86,8 @@ fun TrackCard(
     onToggleFavorite: () -> Unit,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onPlayNext: (() -> Unit)? = null,
+    onAddToQueue: (() -> Unit)? = null,
     onAddToPlaylist: (() -> Unit)? = null,
     onRemoveFromPlaylist: (() -> Unit)? = null,
     onEdit: (() -> Unit)? = null,
@@ -200,6 +202,18 @@ fun TrackCard(
                     }
                 )
 
+                if (onPlayNext != null) {
+                    TrackMenuItem(text = "Играть следующим", icon = "»") {
+                        menuOpen = false
+                        onPlayNext()
+                    }
+                }
+                if (onAddToQueue != null) {
+                    TrackMenuItem(text = "Добавить в очередь", icon = "≡") {
+                        menuOpen = false
+                        onAddToQueue()
+                    }
+                }
                 if (onAddToPlaylist != null) {
                     TrackMenuItem(text = "Добавить в плейлист", icon = "＋") {
                         menuOpen = false

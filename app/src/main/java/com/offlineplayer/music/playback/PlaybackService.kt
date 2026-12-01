@@ -21,6 +21,7 @@ import com.google.common.util.concurrent.ListenableFuture
 import com.offlineplayer.music.MainActivity
 import com.offlineplayer.music.R
 import com.offlineplayer.music.data.FavoritesStore
+import com.offlineplayer.music.data.SettingsStore
 import com.offlineplayer.music.data.TrackEditStore
 
 /** Команда кнопки «Избранное» в уведомлении плеера. */
@@ -39,8 +40,10 @@ class PlaybackService : MediaSessionService() {
 
     private var mediaSession: MediaSession? = null
     private var metadataPlayer: EditedMetadataPlayer? = null
+    private var exoPlayer: ExoPlayer? = null
     private lateinit var favoritesStore: FavoritesStore
     private val toggleFavoriteCommand = SessionCommand(ActionToggleFavorite, Bundle.EMPTY)
+    private val skipSilenceCommand = SessionCommand(ActionSetSkipSilence, Bundle.EMPTY)
     private val stopObserving = mutableListOf<() -> Unit>()
 
     override fun onCreate() {
@@ -60,6 +63,8 @@ class PlaybackService : MediaSessionService() {
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_LOCAL)
             .build()
+        exoPlayer = player
+        player.skipSilenceEnabled = SettingsStore(applicationContext).skipSilence()
 
         // Эквалайзер подключается к аудиосессии плеера и переподключается, если она сменится.
         EqualizerEngine.init(applicationContext)
@@ -114,6 +119,7 @@ class PlaybackService : MediaSessionService() {
                     val commands = MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS
                         .buildUpon()
                         .add(toggleFavoriteCommand)
+                        .add(skipSilenceCommand)
                         .build()
                     return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
                         .setAvailableSessionCommands(commands)
@@ -128,6 +134,10 @@ class PlaybackService : MediaSessionService() {
                 ): ListenableFuture<SessionResult> {
                     if (customCommand.customAction == ActionToggleFavorite) {
                         toggleCurrentFavorite()
+                        return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+                    }
+                    if (customCommand.customAction == ActionSetSkipSilence) {
+                        exoPlayer?.skipSilenceEnabled = args.getBoolean(ExtraSkipSilence, false)
                         return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
                     }
                     return super.onCustomCommand(session, controller, customCommand, args)
@@ -192,6 +202,7 @@ class PlaybackService : MediaSessionService() {
         }
         mediaSession = null
         metadataPlayer = null
+        exoPlayer = null
         super.onDestroy()
     }
 }

@@ -2,11 +2,13 @@ package com.offlineplayer.music.playback
 
 import android.content.ComponentName
 import android.content.Context
+import android.os.Bundle
 import android.util.Log
 import androidx.core.content.ContextCompat
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
+import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionToken
 import com.offlineplayer.music.data.Track
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,6 +23,8 @@ data class PlayerState(
     val isPlaying: Boolean = false,
     val durationMs: Long = 0L,
     val shuffle: Boolean = false,
+    /** Скорость воспроизведения: 1.0 — обычная. */
+    val speed: Float = 1f,
     val repeatMode: Int = Player.REPEAT_MODE_OFF,
     val status: String = "",
     val error: String? = null
@@ -107,6 +111,7 @@ class PlayerConnection(context: Context) {
             isPlaying = player.isPlaying,
             durationMs = player.duration.takeIf { it != C.TIME_UNSET && it > 0 } ?: 0L,
             shuffle = player.shuffleModeEnabled,
+            speed = player.playbackParameters.speed,
             repeatMode = player.repeatMode,
             status = when (player.playbackState) {
                 Player.STATE_IDLE -> "IDLE"
@@ -156,6 +161,48 @@ class PlayerConnection(context: Context) {
         if (c.mediaItemCount > 0) return
         c.setMediaItems(tracks.map { it.toMediaItem() }, startIndex, positionMs)
         c.prepare()
+    }
+
+    /** Ставит трек сразу после текущего. Если очередь пуста, трек просто включается. */
+    fun playNext(track: Track): QueueAddResult = enqueue(track, next = true)
+
+    /** Добавляет трек в конец очереди. Если очередь пуста, трек просто включается. */
+    fun addToQueue(track: Track): QueueAddResult = enqueue(track, next = false)
+
+    private fun enqueue(track: Track, next: Boolean): QueueAddResult {
+        val c = controller
+        if (c == null) {
+            // Соединение ещё устанавливается: выполним, как только оно будет готово.
+            pendingAction = { enqueue(track, next) }
+            return QueueAddResult.Started
+        }
+        val item = track.toMediaItem()
+        if (c.mediaItemCount == 0) {
+            c.setMediaItem(item)
+            c.prepare()
+            c.play()
+            return QueueAddResult.Started
+        }
+        return if (next) {
+            c.addMediaItem(c.currentMediaItemIndex + 1, item)
+            QueueAddResult.PlayNext
+        } else {
+            c.addMediaItem(item)
+            QueueAddResult.Added
+        }
+    }
+
+    /** Скорость воспроизведения (0.5–2.0), высота звука не меняется. */
+    fun setSpeed(speed: Float) {
+        controller?.setPlaybackSpeed(speed)
+    }
+
+    /** Пропуск тишины в треках: настройку применяет сервис воспроизведения. */
+    fun setSkipSilence(enabled: Boolean) {
+        controller?.sendCustomCommand(
+            SessionCommand(ActionSetSkipSilence, Bundle.EMPTY),
+            Bundle().apply { putBoolean(ExtraSkipSilence, enabled) }
+        )
     }
 
     fun togglePlayPause() {
