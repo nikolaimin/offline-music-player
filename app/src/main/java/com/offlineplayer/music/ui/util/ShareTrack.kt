@@ -27,3 +27,26 @@ fun shareTrack(context: Context, trackId: Long, title: String) {
         Toast.makeText(context, "Не удалось открыть отправку", Toast.LENGTH_SHORT).show()
     }
 }
+
+/** Отправляет сразу несколько треков одним действием «Поделиться». */
+fun shareTracks(context: Context, trackIds: List<Long>) {
+    if (trackIds.isEmpty()) return
+    if (trackIds.size == 1) {
+        shareTrack(context, trackIds[0], "")
+        return
+    }
+    val uris = ArrayList(trackIds.map { ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, it) })
+    val send = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+        type = "audio/*"
+        putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+        clipData = ClipData.newRawUri("Треки", uris[0]).also { clip ->
+            uris.drop(1).forEach { clip.addItem(ClipData.Item(it)) }
+        }
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    try {
+        context.startActivity(Intent.createChooser(send, "Отправить треки").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    } catch (e: Exception) {
+        Toast.makeText(context, "Не удалось открыть отправку", Toast.LENGTH_SHORT).show()
+    }
+}
