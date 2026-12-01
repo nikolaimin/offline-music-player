@@ -15,6 +15,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -30,10 +31,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -67,6 +66,7 @@ import com.offlineplayer.music.ui.components.QueueItemCard
 import com.offlineplayer.music.ui.components.RewindIcon
 import com.offlineplayer.music.ui.components.SleepIcon
 import com.offlineplayer.music.ui.components.appBackground
+import com.offlineplayer.music.ui.components.WaveformSeekBar
 import com.offlineplayer.music.ui.theme.Accent
 import com.offlineplayer.music.ui.theme.Background
 import com.offlineplayer.music.ui.theme.CardColor
@@ -259,33 +259,38 @@ fun NowPlayingScreen(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        // Полоса перемотки и время
-        Slider(
-            value = shownValue,
-            onValueChange = {
-                dragging = true
-                dragValue = it
-            },
-            onValueChangeFinished = {
-                val target = dragValue.toLong()
-                onSeek(target)
-                position = target
-                dragging = false
-            },
-            valueRange = 0f..maxValue,
-            enabled = duration > 0,
-            colors = SliderDefaults.colors(
-                thumbColor = Accent,
-                activeTrackColor = Accent,
-                inactiveTrackColor = CardColor,
-                disabledThumbColor = SecondaryText,
-                disabledActiveTrackColor = SecondaryText,
-                disabledInactiveTrackColor = CardColor
-            )
-        )
-        Row(modifier = Modifier.fillMaxWidth()) {
+        // Полоса перемотки (waveform) между отметками времени
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Text(formatDuration(shownValue.toLong()), color = SecondaryText, fontFamily = SecondaryFont, fontSize = 12.sp)
-            Spacer(modifier = Modifier.weight(1f))
+            Spacer(modifier = Modifier.width(8.dp))
+            Box(modifier = Modifier.weight(1f)) {
+                WaveformSeekBar(
+                    progress = if (duration > 0) shownValue / maxValue else 0f,
+                    seed = state.mediaId ?: state.title,
+                    enabled = duration > 0,
+                    onScrub = {
+                        dragging = true
+                        dragValue = it * maxValue
+                    },
+                    onScrubEnd = {
+                        val target = (it * maxValue).toLong()
+                        onSeek(target)
+                        position = target
+                        dragging = false
+                    }
+                )
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(formatDuration(duration), color = SecondaryText, fontFamily = SecondaryFont, fontSize = 12.sp)
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             if (sleep.active) {
                 Text(
                     text = if (sleep.untilTrackEnd) "Сон: до конца трека"
@@ -294,7 +299,7 @@ fun NowPlayingScreen(
                     fontFamily = SecondaryFont,
                     fontSize = 12.sp
                 )
-                Spacer(modifier = Modifier.weight(1f))
+                Spacer(modifier = Modifier.width(12.dp))
             }
             // Скорость воспроизведения: подсвечена, если отличается от обычной.
             Text(
@@ -308,8 +313,6 @@ fun NowPlayingScreen(
                     .clickable { showSpeedMenu = true }
                     .padding(horizontal = 10.dp, vertical = 4.dp)
             )
-            Spacer(modifier = Modifier.weight(1f))
-            Text(formatDuration(duration), color = SecondaryText, fontFamily = SecondaryFont, fontSize = 12.sp)
         }
 
         Spacer(modifier = Modifier.height(16.dp))
