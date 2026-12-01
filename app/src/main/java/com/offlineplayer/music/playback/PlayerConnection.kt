@@ -108,7 +108,7 @@ class PlayerConnection(context: Context) {
             title = item?.mediaMetadata?.title?.toString().orEmpty(),
             artist = item?.mediaMetadata?.artist?.toString().orEmpty(),
             album = item?.mediaMetadata?.albumTitle?.toString().orEmpty(),
-            isPlaying = player.isPlaying,
+            isPlaying = player.wantsToPlay(),
             durationMs = player.duration.takeIf { it != C.TIME_UNSET && it > 0 } ?: 0L,
             shuffle = player.shuffleModeEnabled,
             speed = player.playbackParameters.speed,
@@ -206,7 +206,7 @@ class PlayerConnection(context: Context) {
     }
 
     fun togglePlayPause() {
-        controller?.let { if (it.isPlaying) it.pause() else it.play() }
+        controller?.let { if (it.wantsToPlay()) it.pause() else it.play() }
     }
 
     fun skipNext() {
@@ -265,3 +265,11 @@ class PlayerConnection(context: Context) {
         MediaController.releaseFuture(controllerFuture)
     }
 }
+
+/**
+ * «Играет» с точки зрения кнопки: плеер должен играть и не остановлен. При смене трека
+ * [Player.isPlaying] на миг становится false (буферизация), и значок мигал паузой;
+ * здесь такая секунда считается воспроизведением.
+ */
+fun Player.wantsToPlay(): Boolean =
+    playWhenReady && (playbackState == Player.STATE_READY || playbackState == Player.STATE_BUFFERING)
