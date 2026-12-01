@@ -160,6 +160,8 @@ class PlaybackService : MediaSessionService() {
             override fun onEvents(player: Player, events: Player.Events) {
                 if (events.containsAny(
                         Player.EVENT_IS_PLAYING_CHANGED,
+                        Player.EVENT_PLAY_WHEN_READY_CHANGED,
+                        Player.EVENT_PLAYBACK_STATE_CHANGED,
                         Player.EVENT_MEDIA_ITEM_TRANSITION,
                         Player.EVENT_MEDIA_METADATA_CHANGED,
                         Player.EVENT_TIMELINE_CHANGED,
@@ -191,7 +193,7 @@ class PlaybackService : MediaSessionService() {
         val meta = player.mediaMetadata
         val title = meta.title?.toString().orEmpty()
         val artist = meta.artist?.toString().orEmpty()
-        val playing = player.isPlaying
+        val playing = player.wantsToPlay()
         val shuffle = player.shuffleModeEnabled
         val repeat = player.repeatMode
         val app = applicationContext

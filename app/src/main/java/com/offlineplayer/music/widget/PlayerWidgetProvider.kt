@@ -11,6 +11,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.offlineplayer.music.MainActivity
 import com.offlineplayer.music.playback.PlaybackService
+import com.offlineplayer.music.playback.wantsToPlay
 import java.util.concurrent.Executors
 
 /**
@@ -53,7 +54,7 @@ class PlayerWidgetProvider : android.appwidget.AppWidgetProvider() {
                             Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
                             else -> Player.REPEAT_MODE_OFF
                         }
-                        else -> if (controller.isPlaying) controller.pause() else {
+                        else -> if (controller.wantsToPlay()) controller.pause() else {
                             controller.prepare()
                             controller.play()
                         }
