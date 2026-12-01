@@ -1,5 +1,6 @@
 package com.offlineplayer.music.ui.screens
 
+import com.offlineplayer.music.ui.theme.BlockShape
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -130,7 +131,7 @@ fun PlaylistsScreen(
 fun HeaderPillButton(text: String, onClick: () -> Unit) {
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(20.dp))
+            .clip(BlockShape)
             .background(Accent.copy(alpha = 0.16f))
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 8.dp),
@@ -166,17 +167,17 @@ private fun PlaylistCard(
             }
             .drawBehind { drawCardBackground(0f) }
             .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         // Обложка первого трека; у пустого плейлиста рисуется абстрактная фиолетовая.
         TrackCover(
             trackId = playlist.coverTrackId ?: playlist.id,
-            size = 68.dp,
+            size = 56.dp,
             showArtwork = playlist.coverTrackId != null
         )
 
-        Spacer(modifier = Modifier.width(14.dp))
+        Spacer(modifier = Modifier.width(12.dp))
 
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -201,7 +202,7 @@ private fun PlaylistCard(
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .clip(CircleShape)
+                    .clip(BlockShape)
                     .clickable { menuOpen = true },
                 contentAlignment = Alignment.Center
             ) {

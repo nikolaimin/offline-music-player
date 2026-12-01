@@ -1,5 +1,6 @@
 package com.offlineplayer.music.ui.profile
 
+import com.offlineplayer.music.ui.theme.BlockShape
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateIntAsState
@@ -110,7 +111,7 @@ private fun CollapsibleBlock(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
+                .clip(BlockShape)
                 .clickable { expanded = !expanded }
                 .padding(vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -155,7 +156,7 @@ private fun EmptyBlock(text: String) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .glassSurface(corner = 18.dp)
+            .glassSurface()
             .padding(horizontal = 16.dp, vertical = 18.dp)
     ) {
         Text(text = text, color = SecondaryText, fontSize = 13.sp)
@@ -194,14 +195,14 @@ private fun StatCard(icon: String, value: Int, label: String, modifier: Modifier
 
     Row(
         modifier = modifier
-            .glassSurface(corner = 20.dp)
+            .glassSurface()
             .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
                 .size(40.dp)
-                .clip(CircleShape)
+                .clip(BlockShape)
                 .background(IconTile),
             contentAlignment = Alignment.Center
         ) {
@@ -298,7 +299,7 @@ private fun ProfileTrackRow(
                 scaleX = scale
                 scaleY = scale
             }
-            .glassSurface(corner = 18.dp)
+            .glassSurface()
             .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -389,7 +390,7 @@ private fun FavoriteCard(
     val coverSize = 84.dp
     Column(
         modifier = modifier
-            .glassSurface(corner = 22.dp)
+            .glassSurface()
             .padding(horizontal = 12.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -403,7 +404,7 @@ private fun FavoriteCard(
             Box(
                 modifier = Modifier
                     .size(coverSize)
-                    .clip(if (circle) CircleShape else RoundedCornerShape(16.dp))
+                    .clip(if (circle) CircleShape else BlockShape)
                     .background(IconTile),
                 contentAlignment = Alignment.Center
             ) {
@@ -481,14 +482,14 @@ private fun AchievementsSection(items: List<AchievementUi>) {
 private fun AchievementCard(item: AchievementUi) {
     val unlocked = item.unlockedAtMs != null
     val achievement = item.achievement
-    val shape = RoundedCornerShape(20.dp)
+    val shape = BlockShape
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
             // Недоступное достижение приглушено целиком.
             .graphicsLayer { alpha = if (unlocked) 1f else 0.62f }
-            .glassSurface(corner = 20.dp)
+            .glassSurface()
             .then(if (unlocked) Modifier.border(1.dp, Accent.copy(alpha = 0.55f), shape) else Modifier)
             .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically

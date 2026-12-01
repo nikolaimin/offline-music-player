@@ -1,5 +1,6 @@
 package com.offlineplayer.music.ui.components
 
+import com.offlineplayer.music.ui.theme.BlockShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -79,7 +80,7 @@ private fun FolderTile(
     BoxWithConstraints(
         modifier = modifier
             .height(TileHeight)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(BlockShape)
             .background(CardColor)
             .clickable(onClick = onClick)
     ) {

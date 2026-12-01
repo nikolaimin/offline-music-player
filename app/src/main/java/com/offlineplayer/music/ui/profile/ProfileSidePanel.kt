@@ -1,5 +1,6 @@
 package com.offlineplayer.music.ui.profile
 
+import com.offlineplayer.music.ui.theme.BlockShape
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -270,9 +271,9 @@ private fun PanelContent(
             Box(
                 modifier = Modifier
                     .size(44.dp)
-                    .clip(CircleShape)
+                    .clip(BlockShape)
                     .background(Color.White.copy(alpha = 0.06f))
-                    .border(1.dp, Violet.copy(alpha = 0.35f), CircleShape)
+                    .border(1.dp, Violet.copy(alpha = 0.35f), BlockShape)
                     .clickable(onClick = onClose),
                 contentAlignment = Alignment.Center
             ) {
@@ -360,7 +361,7 @@ private fun PanelField(
         label = { Text(label) },
         placeholder = placeholder?.let { hint -> { Text(hint, fontSize = 16.sp) } },
         prefix = prefix,
-        shape = RoundedCornerShape(18.dp),
+        shape = BlockShape,
         colors = OutlinedTextFieldDefaults.colors(
             focusedTextColor = Color.White,
             unfocusedTextColor = Color.White,
@@ -384,7 +385,7 @@ private fun PhotoButton(
     onClick: () -> Unit,
     icon: @Composable () -> Unit
 ) {
-    val shape = RoundedCornerShape(24.dp)
+    val shape = BlockShape
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -412,7 +413,7 @@ private fun PhotoButton(
 /** Главная кнопка: фиолетовый градиент с мягким бликом сверху. */
 @Composable
 private fun SaveButton(enabled: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(28.dp)
+    val shape = BlockShape
     Box(
         modifier = Modifier
             .fillMaxWidth()

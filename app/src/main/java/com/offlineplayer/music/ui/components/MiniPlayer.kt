@@ -1,5 +1,6 @@
 package com.offlineplayer.music.ui.components
 
+import com.offlineplayer.music.ui.theme.BlockShape
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
@@ -78,7 +79,7 @@ fun MiniPlayer(
     onOpen: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val shape = RoundedCornerShape(16.dp)
+    val shape = BlockShape
 
     Box(
         modifier = modifier
@@ -104,7 +105,7 @@ fun MiniPlayer(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+                .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -143,7 +144,7 @@ fun MiniPlayer(
             Box(
                 modifier = Modifier
                     .size(44.dp)
-                    .clip(CircleShape)
+                    .clip(BlockShape)
                     .clickable(onClick = onNext),
                 contentAlignment = Alignment.Center
             ) {

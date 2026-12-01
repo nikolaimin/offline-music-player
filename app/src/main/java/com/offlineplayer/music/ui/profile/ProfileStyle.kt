@@ -1,5 +1,6 @@
 package com.offlineplayer.music.ui.profile
 
+import com.offlineplayer.music.ui.theme.BlockCorner
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -17,7 +18,7 @@ private val GlassBorder = Brush.linearGradient(
 )
 
 /** Стеклянная поверхность в стиле карточек треков: тёмно-фиолетовый градиент и светлая рамка. */
-fun Modifier.glassSurface(corner: Dp = 22.dp): Modifier {
+fun Modifier.glassSurface(corner: Dp = BlockCorner): Modifier {
     val shape = RoundedCornerShape(corner)
     return this
         .clip(shape)

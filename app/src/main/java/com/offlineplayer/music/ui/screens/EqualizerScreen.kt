@@ -1,5 +1,6 @@
 package com.offlineplayer.music.ui.screens
 
+import com.offlineplayer.music.ui.theme.BlockShape
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -153,7 +154,7 @@ fun EqualizerScreen(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(BlockShape)
                     .background(CardColor)
                     .padding(horizontal = 8.dp, vertical = 16.dp)
             ) {
@@ -221,7 +222,7 @@ fun EqualizerScreen(
 private fun PresetChip(text: String, selected: Boolean, onClick: () -> Unit) {
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(20.dp))
+            .clip(BlockShape)
             .background(if (selected) Accent.copy(alpha = 0.24f) else CardColor)
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 8.dp),

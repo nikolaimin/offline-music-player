@@ -1,5 +1,6 @@
 package com.offlineplayer.music.ui.components
 
+import com.offlineplayer.music.ui.theme.BlockShape
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -45,7 +46,7 @@ fun SortMenuButton(
         Box(
             modifier = Modifier
                 .size(40.dp)
-                .clip(CircleShape)
+                .clip(BlockShape)
                 .background(Accent.copy(alpha = if (open) 0.24f else 0.14f))
                 .clickable { open = true },
             contentAlignment = Alignment.Center

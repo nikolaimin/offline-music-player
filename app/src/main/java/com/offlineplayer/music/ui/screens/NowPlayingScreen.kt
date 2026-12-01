@@ -1,5 +1,6 @@
 package com.offlineplayer.music.ui.screens
 
+import com.offlineplayer.music.ui.theme.BlockShape
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -198,7 +199,7 @@ fun NowPlayingScreen(
                         trackId = state.mediaId?.toLongOrNull(),
                         modifier = Modifier
                             .aspectRatio(1f)
-                            .clip(RoundedCornerShape(28.dp))
+                            .clip(BlockShape)
                     )
                 }
             }
@@ -350,7 +351,7 @@ internal fun SleepDialog(active: Boolean, onDismiss: () -> Unit) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
+                .clip(BlockShape)
                 .background(Color(0xFF1D1D25))
                 .padding(vertical = 12.dp)
         ) {
@@ -404,7 +405,7 @@ private fun IconRoundButton(
     Box(
         modifier = Modifier
             .size(size)
-            .clip(CircleShape)
+            .clip(BlockShape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
@@ -423,7 +424,7 @@ internal fun RoundButton(
     Box(
         modifier = Modifier
             .size(size)
-            .clip(CircleShape)
+            .clip(BlockShape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {

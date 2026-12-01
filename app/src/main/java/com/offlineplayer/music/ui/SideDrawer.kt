@@ -1,5 +1,6 @@
 package com.offlineplayer.music.ui
 
+import com.offlineplayer.music.ui.theme.BlockShape
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -293,9 +294,9 @@ private fun DrawerHeader(onClose: () -> Unit) {
         Box(
             modifier = Modifier
                 .size(44.dp)
-                .clip(CircleShape)
+                .clip(BlockShape)
                 .background(Color.White.copy(alpha = 0.06f))
-                .border(1.dp, Accent.copy(alpha = 0.35f), CircleShape)
+                .border(1.dp, Accent.copy(alpha = 0.35f), BlockShape)
                 .clickable(onClick = onClose),
             contentAlignment = Alignment.Center
         ) {
@@ -310,7 +311,7 @@ private fun ProfileCard(profile: Profile, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .glassSurface(corner = 22.dp)
+            .glassSurface()
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -346,13 +347,13 @@ private fun ProfileCard(profile: Profile, onClick: () -> Unit) {
 /** Строка раздела: значок в плитке и название; текущий раздел подсвечен, «скоро» приглушён. */
 @Composable
 private fun DrawerRow(entry: DrawerEntry, selected: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(18.dp)
+    val shape = BlockShape
     val dimmed = entry.comingSoon
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .then(if (selected) Modifier.glassSurface(corner = 18.dp) else Modifier)
+            .then(if (selected) Modifier.glassSurface() else Modifier)
             .clickable(onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -360,7 +361,7 @@ private fun DrawerRow(entry: DrawerEntry, selected: Boolean, onClick: () -> Unit
         Box(
             modifier = Modifier
                 .size(40.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(BlockShape)
                 .background(IconTile.copy(alpha = if (selected) 1f else 0.6f)),
             contentAlignment = Alignment.Center
         ) {

@@ -102,7 +102,7 @@ fun ProfileScreen(
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier
-                                .glassSurface(corner = 16.dp)
+                                .glassSurface()
                                 .padding(horizontal = 16.dp, vertical = 8.dp)
                         )
                     }
