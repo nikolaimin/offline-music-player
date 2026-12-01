@@ -1,15 +1,21 @@
 package com.offlineplayer.music.ui
 
-import android.net.Uri
 import com.offlineplayer.music.data.Track
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class SmartListsTest {
-    private fun track(id: Long, dur: Long = 200_000, added: Long = 0) = Track(
-        id = id, title = "t$id", artist = "a", album = "b", albumId = 1,
-        durationMs = dur, dateAddedSec = added, uri = Uri.EMPTY
-    )
+    // В модульных тестах android.net.Uri — заглушка (Uri.EMPTY == null), поэтому Track создаётся
+    // без конструктора, а нужные поля выставляются напрямую.
+    private fun track(id: Long, dur: Long = 200_000, added: Long = 0): Track {
+        val unsafe = Class.forName("sun.misc.Unsafe").getDeclaredField("theUnsafe")
+            .also { it.isAccessible = true }.get(null) as sun.misc.Unsafe
+        val t = unsafe.allocateInstance(Track::class.java) as Track
+        fun set(name: String, value: Any) = Track::class.java.getDeclaredField(name)
+            .also { it.isAccessible = true }.set(t, value)
+        set("id", id); set("title", "t$id"); set("durationMs", dur); set("dateAddedSec", added)
+        return t
+    }
 
     @Test fun buildsLists() {
         val now = 100L * 86_400
