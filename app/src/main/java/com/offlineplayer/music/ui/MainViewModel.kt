@@ -669,6 +669,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun commitEqualizer() = EqualizerEngine.commit()
 
+    fun setEqualizerBass(v: Int) = EqualizerEngine.setBass(v)
+
+    fun setEqualizerVirtualizer(v: Int) = EqualizerEngine.setVirtualizer(v)
+
+    fun setEqualizerLoudness(v: Int) = EqualizerEngine.setLoudness(v)
+
     fun resetEqualizer() = EqualizerEngine.reset()
 
     private val skipSilence = MutableStateFlow(settingsStore.skipSilence())

@@ -911,6 +911,9 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
             onPreset = viewModel::selectEqualizerPreset,
             onBandChange = viewModel::setEqualizerBand,
             onBandChangeFinished = viewModel::commitEqualizer,
+            onBassChange = viewModel::setEqualizerBass,
+            onVirtualizerChange = viewModel::setEqualizerVirtualizer,
+            onLoudnessChange = viewModel::setEqualizerLoudness,
             onReset = viewModel::resetEqualizer
         )
     }
