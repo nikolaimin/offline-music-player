@@ -15,6 +15,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -66,7 +67,10 @@ import com.offlineplayer.music.ui.components.QueueItemCard
 import com.offlineplayer.music.ui.components.RewindIcon
 import com.offlineplayer.music.ui.components.SleepIcon
 import com.offlineplayer.music.ui.components.appBackground
+import com.offlineplayer.music.ui.components.LyricsIcon
+import com.offlineplayer.music.ui.components.LyricsPanel
 import com.offlineplayer.music.ui.components.WaveformSeekBar
+import com.offlineplayer.music.data.LyricsStore
 import com.offlineplayer.music.ui.theme.Accent
 import com.offlineplayer.music.ui.theme.Background
 import com.offlineplayer.music.ui.theme.CardColor
@@ -102,6 +106,8 @@ fun NowPlayingScreen(
     onSkipSilenceChange: (Boolean) -> Unit = {}
 ) {
     var showQueue by remember { mutableStateOf(false) }
+    var showLyrics by remember { mutableStateOf(false) }
+    val lyricsStore = remember { LyricsStore(context = androidx.compose.ui.platform.LocalContext.current.applicationContext) }
     var showSleepMenu by remember { mutableStateOf(false) }
     var showSpeedMenu by remember { mutableStateOf(false) }
     val sleep by SleepTimer.state.collectAsState()
@@ -127,6 +133,7 @@ fun NowPlayingScreen(
             .background(Background)
             .appBackground()
             .systemBarsPadding()
+            .imePadding()
             .padding(horizontal = 24.dp)
     ) {
         // Верхняя строка: закрыть, заголовок, очередь
@@ -146,18 +153,31 @@ fun NowPlayingScreen(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.weight(1f)
             )
+            // Текст песни: показывается вместо обложки.
+            IconRoundButton(
+                size = 44.dp,
+                onClick = {
+                    showLyrics = !showLyrics
+                    if (showLyrics) showQueue = false
+                }
+            ) {
+                LyricsIcon(color = if (showLyrics) Accent else Color.White)
+            }
             RoundButton(
                 text = "☰",
                 size = 44.dp,
                 textSize = 20,
                 tint = if (showQueue) Accent else Color.White,
-                onClick = { showQueue = !showQueue }
+                onClick = {
+                    showQueue = !showQueue
+                    if (showQueue) showLyrics = false
+                }
             )
         }
 
         // Центр: обложка или очередь; смена плавная (появление с лёгким подъёмом).
         AnimatedContent(
-            targetState = showQueue,
+            targetState = if (showQueue) 1 else if (showLyrics) 2 else 0,
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth(),
@@ -168,8 +188,23 @@ fun NowPlayingScreen(
                     .togetherWith(fadeOut(tween(200)))
             },
             label = "playerCenter"
-        ) { queueShown ->
-            if (queueShown) {
+        ) { mode ->
+            if (mode == 2) {
+                val lyricsTrackId = state.mediaId?.toLongOrNull()
+                var lyricsText by remember(lyricsTrackId) {
+                    mutableStateOf(lyricsTrackId?.let { lyricsStore.get(it) }.orEmpty())
+                }
+                LyricsPanel(
+                    text = lyricsText,
+                    onSave = {
+                        if (lyricsTrackId != null) {
+                            lyricsStore.set(lyricsTrackId, it)
+                            lyricsText = it.trim()
+                        }
+                    },
+                    modifier = Modifier.padding(vertical = 4.dp)
+                )
+            } else if (mode == 1) {
                 val listState = rememberLazyListState()
 
                 LaunchedEffect(queue.currentIndex) {
