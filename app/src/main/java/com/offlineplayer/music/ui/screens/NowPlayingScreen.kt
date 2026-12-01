@@ -15,6 +15,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -66,7 +67,15 @@ import com.offlineplayer.music.ui.components.QueueItemCard
 import com.offlineplayer.music.ui.components.RewindIcon
 import com.offlineplayer.music.ui.components.SleepIcon
 import com.offlineplayer.music.ui.components.appBackground
+import com.offlineplayer.music.ui.components.LyricsIcon
+import com.offlineplayer.music.ui.components.LyricsPanel
 import com.offlineplayer.music.ui.components.WaveformSeekBar
+import com.offlineplayer.music.data.LyricsData
+import com.offlineplayer.music.data.LyricsFetcher
+import com.offlineplayer.music.data.LyricsResult
+import com.offlineplayer.music.data.LyricsStore
+import com.offlineplayer.music.data.parseLrc
+import com.offlineplayer.music.ui.components.LyricsStatus
 import com.offlineplayer.music.ui.theme.Accent
 import com.offlineplayer.music.ui.theme.Background
 import com.offlineplayer.music.ui.theme.CardColor
@@ -102,6 +111,9 @@ fun NowPlayingScreen(
     onSkipSilenceChange: (Boolean) -> Unit = {}
 ) {
     var showQueue by remember { mutableStateOf(false) }
+    var showLyrics by remember { mutableStateOf(false) }
+    val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    val lyricsStore = remember { LyricsStore(appContext) }
     var showSleepMenu by remember { mutableStateOf(false) }
     var showSpeedMenu by remember { mutableStateOf(false) }
     val sleep by SleepTimer.state.collectAsState()
@@ -127,6 +139,7 @@ fun NowPlayingScreen(
             .background(Background)
             .appBackground()
             .systemBarsPadding()
+            .imePadding()
             .padding(horizontal = 24.dp)
     ) {
         // Верхняя строка: закрыть, заголовок, очередь
@@ -146,18 +159,31 @@ fun NowPlayingScreen(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.weight(1f)
             )
+            // Текст песни: показывается вместо обложки.
+            IconRoundButton(
+                size = 44.dp,
+                onClick = {
+                    showLyrics = !showLyrics
+                    if (showLyrics) showQueue = false
+                }
+            ) {
+                LyricsIcon(color = if (showLyrics) Accent else Color.White)
+            }
             RoundButton(
                 text = "☰",
                 size = 44.dp,
                 textSize = 20,
                 tint = if (showQueue) Accent else Color.White,
-                onClick = { showQueue = !showQueue }
+                onClick = {
+                    showQueue = !showQueue
+                    if (showQueue) showLyrics = false
+                }
             )
         }
 
         // Центр: обложка или очередь; смена плавная (появление с лёгким подъёмом).
         AnimatedContent(
-            targetState = showQueue,
+            targetState = if (showQueue) 1 else if (showLyrics) 2 else 0,
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth(),
@@ -168,8 +194,63 @@ fun NowPlayingScreen(
                     .togetherWith(fadeOut(tween(200)))
             },
             label = "playerCenter"
-        ) { queueShown ->
-            if (queueShown) {
+        ) { mode ->
+            if (mode == 2) {
+                val lyricsTrackId = state.mediaId?.toLongOrNull()
+                var lyrics by remember(lyricsTrackId) {
+                    mutableStateOf(lyricsTrackId?.let { lyricsStore.get(it) } ?: LyricsData())
+                }
+                var lyricsStatus by remember(lyricsTrackId) { mutableStateOf(LyricsStatus.Idle) }
+                var retryTick by remember(lyricsTrackId) { mutableStateOf(0) }
+                val syncedLines = remember(lyrics.synced) { parseLrc(lyrics.synced) }
+
+                // Автопоиск: при открытии текста у трека, где его ещё нет.
+                LaunchedEffect(lyricsTrackId, retryTick, state.durationMs) {
+                    val id = lyricsTrackId ?: return@LaunchedEffect
+                    if (!lyrics.isEmpty || lyrics.userMade) return@LaunchedEffect
+                    if (state.durationMs <= 0L) return@LaunchedEffect
+                    if (retryTick == 0 && lyricsStore.recentlyNotFound(id)) {
+                        lyricsStatus = LyricsStatus.NotFound
+                        return@LaunchedEffect
+                    }
+                    lyricsStatus = LyricsStatus.Searching
+                    when (val r = LyricsFetcher.find(state.title, state.artist, state.album, (state.durationMs / 1000).toInt())) {
+                        is LyricsResult.Found -> {
+                            lyricsStore.saveFound(id, r.plain, r.synced)
+                            lyrics = lyricsStore.get(id)
+                            lyricsStatus = LyricsStatus.Idle
+                        }
+                        LyricsResult.NotFound -> {
+                            lyricsStore.markNotFound(id)
+                            lyricsStatus = LyricsStatus.NotFound
+                        }
+                        LyricsResult.NetworkError -> lyricsStatus = LyricsStatus.NetworkError
+                    }
+                }
+
+                LyricsPanel(
+                    plain = lyrics.plain,
+                    synced = syncedLines,
+                    status = lyricsStatus,
+                    positionMs = shownValue.toLong(),
+                    onSave = {
+                        if (lyricsTrackId != null) {
+                            lyricsStore.saveUser(lyricsTrackId, it)
+                            lyrics = lyricsStore.get(lyricsTrackId)
+                            lyricsStatus = LyricsStatus.Idle
+                        }
+                    },
+                    onSeekTo = { ms ->
+                        onSeek(ms)
+                        position = ms
+                    },
+                    onRetry = {
+                        if (lyricsTrackId != null) lyricsStore.clearNotFound(lyricsTrackId)
+                        retryTick++
+                    },
+                    modifier = Modifier.padding(vertical = 4.dp)
+                )
+            } else if (mode == 1) {
                 val listState = rememberLazyListState()
 
                 LaunchedEffect(queue.currentIndex) {
