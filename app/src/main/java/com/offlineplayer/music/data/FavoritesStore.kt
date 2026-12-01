@@ -1,6 +1,7 @@
 package com.offlineplayer.music.data
 
 import android.content.Context
+import android.content.SharedPreferences
 
 private const val KeyFavorites = "favorite_ids"
 
@@ -14,6 +15,18 @@ class FavoritesStore(context: Context) {
             .orEmpty()
             .mapNotNull { it.toLongOrNull() }
             .toSet()
+
+    /**
+     * Сообщает [onChange], когда избранное поменялось (в том числе из уведомления плеера).
+     * Возвращает функцию отписки; держите её, пока слушатель нужен.
+     */
+    fun observe(onChange: () -> Unit): () -> Unit {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == KeyFavorites) onChange()
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        return { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
 
     /** Добавляет трек в избранное или убирает его и возвращает новый набор. */
     fun setFavorite(trackId: Long, favorite: Boolean): Set<Long> {

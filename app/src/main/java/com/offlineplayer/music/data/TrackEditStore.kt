@@ -1,6 +1,7 @@
 package com.offlineplayer.music.data
 
 import android.content.Context
+import android.content.SharedPreferences
 import org.json.JSONObject
 
 /** Свои название, исполнитель и альбом трека, заданные пользователем в приложении. */
@@ -39,6 +40,15 @@ class TrackEditStore(context: Context) {
             // Повреждённые данные не должны ронять приложение.
             emptyMap()
         }
+    }
+
+    /** Сообщает [onChange] при изменении правок. Возвращает функцию отписки. */
+    fun observe(onChange: () -> Unit): () -> Unit {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == KeyEdits) onChange()
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        return { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }
 
     fun saveAll(edits: Map<Long, TrackEdit>) {
