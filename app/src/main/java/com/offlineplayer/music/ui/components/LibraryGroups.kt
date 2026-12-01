@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -108,11 +109,14 @@ fun MusicSectionChips(
                 fontFamily = SecondaryFont,
                 fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
                 fontSize = 13.sp,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
                 modifier = Modifier
+                    .weight(1f)
                     .clip(BlockShape)
                     .background(if (active) Accent.copy(alpha = 0.28f) else CardColor)
                     .clickable { onSelect(section) }
-                    .padding(horizontal = 14.dp, vertical = 8.dp)
+                    .padding(horizontal = 4.dp, vertical = 8.dp)
             )
         }
     }
