@@ -8,9 +8,9 @@ class SmartListsTest {
     // В модульных тестах android.net.Uri — заглушка (Uri.EMPTY == null), поэтому Track создаётся
     // без конструктора, а нужные поля выставляются напрямую.
     private fun track(id: Long, dur: Long = 200_000, added: Long = 0): Track {
-        val unsafe = Class.forName("sun.misc.Unsafe").getDeclaredField("theUnsafe")
-            .also { it.isAccessible = true }.get(null) as sun.misc.Unsafe
-        val t = unsafe.allocateInstance(Track::class.java) as Track
+        val unsafeClass = Class.forName("sun.misc.Unsafe")
+        val unsafe = unsafeClass.getDeclaredField("theUnsafe").also { it.isAccessible = true }.get(null)
+        val t = unsafeClass.getMethod("allocateInstance", Class::class.java).invoke(unsafe, Track::class.java) as Track
         fun set(name: String, value: Any) = Track::class.java.getDeclaredField(name)
             .also { it.isAccessible = true }.set(t, value)
         set("id", id); set("title", "t$id"); set("durationMs", dur); set("dateAddedSec", added)
