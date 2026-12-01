@@ -43,6 +43,9 @@ jobs:
             echo "Secret PLANIX_KEYSTORE_B64 is not set: signing with a temporary debug key"
           fi
 
+      - name: Run unit tests
+        run: gradle testDebugUnitTest
+
       - name: Build APK
         run: gradle assembleDebug assembleRelease
 
