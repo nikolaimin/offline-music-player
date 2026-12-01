@@ -18,6 +18,9 @@ import com.offlineplayer.music.data.Track
 import com.offlineplayer.music.data.TrackDeleter
 import com.offlineplayer.music.data.TrackEdit
 import com.offlineplayer.music.data.PlaylistSort
+import com.offlineplayer.music.data.ResumePoint
+import com.offlineplayer.music.data.ResumeStore
+import com.offlineplayer.music.data.SettingsStore
 import com.offlineplayer.music.data.SortStore
 import com.offlineplayer.music.data.TrackEditStore
 import com.offlineplayer.music.data.TrackSort
@@ -38,6 +41,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -94,6 +98,16 @@ data class LibraryUiState(
     val editedIds: Set<Long> = emptySet()
 )
 
+/** Настройки, которые меняют работу приложения. */
+data class AppSettings(
+    val resumePlayback: Boolean = true,
+    val minDurationSec: Int = SettingsStore.DefaultMinDurationSec,
+    val excludedFolders: Set<String> = emptySet()
+)
+
+/** Папка с музыкой в списке исключений: сколько в ней треков и исключена ли она. */
+data class LibraryFolderUi(val folder: String, val trackCount: Int, val excluded: Boolean)
+
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repository = MusicRepository(application.applicationContext)
@@ -122,6 +136,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val achievementStore = AchievementStore(application.applicationContext)
     private val unlockedAchievements = MutableStateFlow(achievementStore.loadAll())
 
+    private val settingsStore = SettingsStore(application.applicationContext)
+    private val resumeStore = ResumeStore(application.applicationContext)
+    private val resumeEnabled = MutableStateFlow(settingsStore.resumePlayback())
+    private val minDurationSec = MutableStateFlow(settingsStore.minDurationSec())
+    private val excludedFolders = MutableStateFlow(settingsStore.excludedFolders())
+
+    val settings: StateFlow<AppSettings> =
+        combine(resumeEnabled, minDurationSec, excludedFolders) { resume, minSec, excluded ->
+            AppSettings(resume, minSec, excluded)
+        }.stateIn(
+            viewModelScope, SharingStarted.Eagerly,
+            AppSettings(resumeEnabled.value, minDurationSec.value, excludedFolders.value)
+        )
+
     private val allTracks = MutableStateFlow<List<Track>>(emptyList())
     private val query = MutableStateFlow("")
     private val isLoading = MutableStateFlow(false)
@@ -129,16 +157,35 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     // Треки с учётом правок пользователя: всё приложение работает с этим списком.
     // MediaStore отдаёт треки по названию, поэтому после правки порядок пересчитываем.
-    private val displayTracks = combine(allTracks, trackEdits) { all, edits ->
-        if (edits.isEmpty()) {
-            all
+    private val displayTracks = combine(allTracks, trackEdits, excludedFolders) { all, edits, excluded ->
+        visibleTracks(all, edits, excluded)
+    }
+
+    private fun visibleTracks(
+        all: List<Track>,
+        edits: Map<Long, TrackEdit>,
+        excluded: Set<String>
+    ): List<Track> {
+        val shown = if (excluded.isEmpty()) all else all.filter { it.folder !in excluded }
+        return if (edits.isEmpty()) {
+            shown
         } else {
-            all.map { track ->
+            shown.map { track ->
                 edits[track.id]?.let { track.copy(title = it.title, artist = it.artist, album = it.album) }
                     ?: track
             }.sortedBy { it.title.lowercase() }
         }
     }
+
+    /** Папки, в которых нашлась музыка (в том числе исключённые), для окна исключений. */
+    val libraryFolders: StateFlow<List<LibraryFolderUi>> =
+        combine(allTracks, excludedFolders) { all, excluded ->
+            val counts = all.groupingBy { it.folder }.eachCount()
+            (counts.keys + excluded).distinct()
+                .map { LibraryFolderUi(it, counts[it] ?: 0, it in excluded) }
+                .sortedBy { it.folder.lowercase() }
+        }.flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     // Плеер хранит название из момента постановки в очередь, поэтому подставляем правки сами.
     val playerState: StateFlow<PlayerState> =
@@ -312,6 +359,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         totalPlays.value = playHistoryStore.totalPlays()
                     }
                 }
+        }
+    }
+
+    init {
+        // Место остановки обновляется при каждой паузе, запуске и смене трека.
+        viewModelScope.launch {
+            playerState
+                .map { it.mediaId to it.isPlaying }
+                .distinctUntilChanged()
+                .collect { (mediaId, _) -> if (mediaId != null) saveResumePoint() }
         }
     }
 
@@ -499,13 +556,79 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val firstLoadDone = MutableStateFlow(false)
     val libraryLoaded: StateFlow<Boolean> = firstLoadDone
 
+    private var resumeTried = false
+
+    /**
+     * Один раз после первой загрузки возвращает плеер на место остановки (без запуска музыки).
+     * Если плеер уже что-то играет (приложение открыли заново), ничего не трогает.
+     */
+    private fun restoreResumePoint() {
+        if (resumeTried) return
+        resumeTried = true
+        if (!resumeEnabled.value) return
+        val point = resumeStore.load() ?: return
+        viewModelScope.launch {
+            playerConnection.connectionReady.first { it }
+            if (playerConnection.queue.value.items.isNotEmpty()) return@launch
+            val byId = visibleTracks(allTracks.value, trackEdits.value, excludedFolders.value)
+                .associateBy { it.id }
+            val tracks = point.trackIds.mapNotNull { byId[it] }
+            val index = tracks.indexOfFirst { it.id == point.trackIds[point.index] }
+            if (index >= 0) playerConnection.restoreTracks(tracks, index, point.positionMs)
+        }
+    }
+
+    /** Запоминает очередь, трек и позицию, если включено «Продолжать с места остановки». */
+    fun saveResumePoint() {
+        if (!resumeEnabled.value) return
+        val queue = playerConnection.queue.value
+        if (queue.items.isEmpty() || queue.currentIndex !in queue.items.indices) return
+        val ids = queue.items.mapNotNull { it.mediaId.toLongOrNull() }
+        if (ids.size != queue.items.size) return
+        resumeStore.save(ResumePoint(ids, queue.currentIndex, playerConnection.positionMs()))
+    }
+
+    fun setResumePlayback(enabled: Boolean) {
+        settingsStore.setResumePlayback(enabled)
+        resumeEnabled.value = enabled
+        if (enabled) saveResumePoint() else resumeStore.clear()
+    }
+
+    /** Скрывает треки короче [seconds] секунд и сразу перечитывает библиотеку. */
+    fun setMinDurationSec(seconds: Int) {
+        if (seconds == minDurationSec.value) return
+        settingsStore.setMinDurationSec(seconds)
+        minDurationSec.value = seconds
+        loadJob?.cancel()
+        loadTracks()
+    }
+
+    fun setFolderExcluded(folder: String, excluded: Boolean) {
+        val updated = if (excluded) excludedFolders.value + folder else excludedFolders.value - folder
+        settingsStore.setExcludedFolders(updated)
+        excludedFolders.value = updated
+    }
+
+    /** Стирает статистику прослушиваний, историю и достижения. Избранное и плейлисты остаются. */
+    fun clearStatistics() {
+        playCountStore.clearAll()
+        playCounts.value = emptyMap()
+        lastPlayedId.value = null
+        playHistoryStore.clearAll()
+        playHistory.value = emptyList()
+        totalPlays.value = 0
+        achievementStore.clearAll()
+        unlockedAchievements.value = emptyMap()
+    }
+
     /** Читает библиотеку заново. Повторный вызов во время загрузки игнорируется. */
     fun loadTracks() {
         if (loadJob?.isActive == true) return
         loadJob = viewModelScope.launch {
             isLoading.value = true
             try {
-                allTracks.value = repository.loadTracks()
+                allTracks.value = repository.loadTracks(minDurationSec.value * 1000L)
+                restoreResumePoint()
             } finally {
                 isLoading.value = false
                 firstLoadDone.value = true

@@ -68,6 +68,11 @@ class PlayHistoryStore(private val context: Context) {
         }
     }
 
+    /** Стирает историю и обнуляет общее число прослушиваний. */
+    fun clearAll() {
+        prefs.edit().clear().putInt(KeyTotalPlays, 0).apply()
+    }
+
     private fun encode(entries: List<PlayHistoryEntry>): String {
         val array = JSONArray()
         entries.forEach { array.put(JSONObject().put("id", it.trackId).put("t", it.playedAtMs)) }

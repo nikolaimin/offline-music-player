@@ -147,6 +147,17 @@ class PlayerConnection(context: Context) {
         c.play()
     }
 
+    /**
+     * Ставит очередь и позицию без запуска музыки (возврат на место остановки при старте).
+     * Если в плеере уже что-то есть, ничего не меняет.
+     */
+    fun restoreTracks(tracks: List<Track>, startIndex: Int, positionMs: Long) {
+        val c = controller ?: return
+        if (c.mediaItemCount > 0) return
+        c.setMediaItems(tracks.map { it.toMediaItem() }, startIndex, positionMs)
+        c.prepare()
+    }
+
     fun togglePlayPause() {
         controller?.let { if (it.isPlaying) it.pause() else it.play() }
     }

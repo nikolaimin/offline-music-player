@@ -38,6 +38,11 @@ class PlayCountStore(context: Context) {
         editor.apply()
     }
 
+    /** Стирает всю статистику прослушиваний. */
+    fun clearAll() {
+        prefs.edit().clear().apply()
+    }
+
     /** Добавляет одно прослушивание и возвращает новое значение. */
     fun increment(trackId: Long): Int {
         val key = trackId.toString()

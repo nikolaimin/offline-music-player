@@ -2,6 +2,7 @@ package com.offlineplayer.music.data
 
 import android.content.ContentUris
 import android.content.Context
+import android.os.Build
 import android.provider.MediaStore
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
@@ -13,8 +14,16 @@ import kotlinx.coroutines.withContext
  */
 class MusicRepository(private val context: Context) {
 
-    suspend fun loadTracks(): List<Track> = withContext(Dispatchers.IO) {
+    /** [minDurationMs]: треки короче скрываются (не меньше секунды: файлы без длительности не воспроизвести). */
+    suspend fun loadTracks(minDurationMs: Long = MIN_DURATION_MS): List<Track> = withContext(Dispatchers.IO) {
         val collection = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+        // Android 10+ отдаёт папку готовой; на старых версиях её берём из пути к файлу.
+        val folderColumn = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            MediaStore.Audio.Media.RELATIVE_PATH
+        } else {
+            @Suppress("DEPRECATION")
+            MediaStore.Audio.Media.DATA
+        }
 
         val projection = arrayOf(
             MediaStore.Audio.Media._ID,
@@ -24,12 +33,13 @@ class MusicRepository(private val context: Context) {
             MediaStore.Audio.Media.ALBUM_ID,
             MediaStore.Audio.Media.DURATION,
             MediaStore.Audio.Media.DATE_ADDED,
-            MediaStore.Audio.Media.SIZE
+            MediaStore.Audio.Media.SIZE,
+            folderColumn
         )
 
         // Файлы без длительности (служебные копии вроде AutoBackup) воспроизвести нельзя: скрываем их.
         val selection = "${MediaStore.Audio.Media.IS_MUSIC} != 0 AND " +
-            "${MediaStore.Audio.Media.DURATION} >= $MIN_DURATION_MS"
+            "${MediaStore.Audio.Media.DURATION} >= ${maxOf(minDurationMs, MIN_DURATION_MS)}"
         val sortOrder = "${MediaStore.Audio.Media.TITLE} COLLATE NOCASE ASC"
 
         val tracks = ArrayList<Track>()
@@ -46,6 +56,7 @@ class MusicRepository(private val context: Context) {
                 val durationCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
                 val dateCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_ADDED)
                 val sizeCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.SIZE)
+                val folderCol = cursor.getColumnIndexOrThrow(folderColumn)
 
                 while (cursor.moveToNext()) {
                     val id = cursor.getLong(idCol)
@@ -59,7 +70,8 @@ class MusicRepository(private val context: Context) {
                             durationMs = cursor.getLong(durationCol),
                             dateAddedSec = cursor.getLong(dateCol),
                             sizeBytes = cursor.getLong(sizeCol),
-                            uri = ContentUris.withAppendedId(collection, id)
+                            uri = ContentUris.withAppendedId(collection, id),
+                            folder = folderOf(cursor.getString(folderCol))
                         )
                     )
                 }
@@ -70,6 +82,15 @@ class MusicRepository(private val context: Context) {
         }
 
         tracks
+    }
+
+    /** Приводит значение колонки к виду «Music/Rock/» на любой версии Android. */
+    private fun folderOf(raw: String?): String {
+        if (raw.isNullOrBlank()) return ""
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) return raw
+        val dir = raw.substringBeforeLast('/', "")
+        val relative = dir.removePrefix("/storage/emulated/0").removePrefix("/sdcard").trim('/')
+        return if (relative.isEmpty()) "" else "$relative/"
     }
 
     private fun String?.cleanUnknown(fallback: String): String =
