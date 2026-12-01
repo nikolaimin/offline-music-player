@@ -6,6 +6,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.ContextCompat
+import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.offlineplayer.music.MainActivity
@@ -29,7 +30,7 @@ class PlayerWidgetProvider : android.appwidget.AppWidgetProvider() {
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
         val action = intent.action ?: return
-        if (action != ActionWidgetPrev && action != ActionWidgetPlayPause && action != ActionWidgetNext) return
+        if (action !in setOf(ActionWidgetPrev, ActionWidgetPlayPause, ActionWidgetNext, ActionWidgetShuffle, ActionWidgetRepeat)) return
 
         val app = context.applicationContext
         val pending = goAsync()
@@ -46,6 +47,12 @@ class PlayerWidgetProvider : android.appwidget.AppWidgetProvider() {
                     when (action) {
                         ActionWidgetPrev -> controller.seekToPrevious()
                         ActionWidgetNext -> controller.seekToNext()
+                        ActionWidgetShuffle -> controller.shuffleModeEnabled = !controller.shuffleModeEnabled
+                        ActionWidgetRepeat -> controller.repeatMode = when (controller.repeatMode) {
+                            Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+                            Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
+                            else -> Player.REPEAT_MODE_OFF
+                        }
                         else -> if (controller.isPlaying) controller.pause() else {
                             controller.prepare()
                             controller.play()

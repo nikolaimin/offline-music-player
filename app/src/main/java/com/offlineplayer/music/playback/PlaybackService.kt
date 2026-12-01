@@ -162,7 +162,9 @@ class PlaybackService : MediaSessionService() {
                         Player.EVENT_IS_PLAYING_CHANGED,
                         Player.EVENT_MEDIA_ITEM_TRANSITION,
                         Player.EVENT_MEDIA_METADATA_CHANGED,
-                        Player.EVENT_TIMELINE_CHANGED
+                        Player.EVENT_TIMELINE_CHANGED,
+                        Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED,
+                        Player.EVENT_REPEAT_MODE_CHANGED
                     )
                 ) updateWidget()
             }
@@ -190,9 +192,11 @@ class PlaybackService : MediaSessionService() {
         val title = meta.title?.toString().orEmpty()
         val artist = meta.artist?.toString().orEmpty()
         val playing = player.isPlaying
+        val shuffle = player.shuffleModeEnabled
+        val repeat = player.repeatMode
         val app = applicationContext
         widgetExecutor.execute {
-            com.offlineplayer.music.widget.PlayerWidget.save(app, id, title, artist, playing)
+            com.offlineplayer.music.widget.PlayerWidget.save(app, id, title, artist, playing, shuffle, repeat)
             com.offlineplayer.music.widget.PlayerWidget.refresh(app)
         }
     }
