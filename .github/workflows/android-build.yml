@@ -47,6 +47,9 @@ jobs:
         run: gradle testDebugUnitTest
 
       - name: Build APK
+        env:
+          PLANIX_STORE_PASSWORD: ${{ secrets.PLANIX_STORE_PASSWORD }}
+          PLANIX_KEY_PASSWORD: ${{ secrets.PLANIX_KEY_PASSWORD }}
         run: gradle assembleDebug assembleRelease
 
       - name: Show signing certificate

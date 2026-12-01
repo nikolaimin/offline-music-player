@@ -20,16 +20,19 @@ android {
     }
 
     // Постоянный ключ подписи: тогда каждый APK ставится поверх прошлого, и данные не теряются.
-    // Файл ключа приходит из секрета репозитория (см. .github/workflows/android-build.yml);
-    // без него сборка подписывается обычным временным debug-ключом.
+    // Файл ключа и пароли приходят из секретов репозитория (см. .github/workflows/android-build.yml);
+    // без них сборка подписывается обычным временным debug-ключом.
     signingConfigs {
         val keystore = System.getenv("PLANIX_KEYSTORE_FILE")?.let { file(it) }
-        if (keystore != null && keystore.exists()) {
+        // Пароли приходят из секретов репозитория (PLANIX_STORE_PASSWORD, PLANIX_KEY_PASSWORD).
+        val storePass = System.getenv("PLANIX_STORE_PASSWORD")
+        val keyPass = System.getenv("PLANIX_KEY_PASSWORD")
+        if (keystore != null && keystore.exists() && !storePass.isNullOrEmpty() && !keyPass.isNullOrEmpty()) {
             create("planix") {
                 storeFile = keystore
-                storePassword = "planixks"
+                storePassword = storePass
                 keyAlias = "planix"
-                keyPassword = "planixks"
+                keyPassword = keyPass
             }
         }
     }
