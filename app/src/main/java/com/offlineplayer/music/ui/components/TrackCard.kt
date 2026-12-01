@@ -1,5 +1,7 @@
 package com.offlineplayer.music.ui.components
 
+import com.offlineplayer.music.ui.theme.BlockCorner
+import com.offlineplayer.music.ui.theme.BlockShape
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -52,7 +54,7 @@ import com.offlineplayer.music.ui.theme.SecondaryText
 import com.offlineplayer.music.ui.theme.TrackTitleFont
 
 // Палитра «Premium Neon Glass»: тёмно-фиолетовое стекло и сиреневые акценты.
-private val CardCorner = 22.dp
+private val CardCorner = BlockCorner
 private val GlassTop = Color(0xFF241638).copy(alpha = 0.78f)
 private val GlassBottom = Color(0xFF140C24).copy(alpha = 0.72f)
 private val ActiveTop = Color(0xFF3A2266).copy(alpha = 0.86f)
@@ -165,7 +167,7 @@ fun TrackCard(
             Box(
                 modifier = Modifier
                     .size(36.dp)
-                    .clip(CircleShape)
+                    .clip(BlockShape)
                     .clickable { menuOpen = true },
                 contentAlignment = Alignment.Center
             ) {
@@ -255,7 +257,7 @@ internal fun MoreDots(color: Color) {
 }
 
 // Плоские карточки списков треков: однотонный фон без стекла, градиента и свечения.
-private val FlatCorner = 10.dp
+private val FlatCorner = BlockCorner
 private val FlatColor = Color(0xFF1D1D25)
 private val FlatActiveColor = Color(0xFF2E2350)
 private val FlatActiveBorder = Color(0xFFB69CFF)

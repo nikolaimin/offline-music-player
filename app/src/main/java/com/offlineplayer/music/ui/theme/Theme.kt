@@ -16,6 +16,7 @@ fun OfflinePlayerTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = AppColorScheme,
         typography = AppTypography,
+        shapes = AppShapes,
         content = { ProvideTextStyle(BaseTextStyle, content) }
     )
 }

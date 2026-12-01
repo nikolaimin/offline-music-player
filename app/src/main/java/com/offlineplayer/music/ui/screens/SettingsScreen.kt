@@ -1,5 +1,6 @@
 package com.offlineplayer.music.ui.screens
 
+import com.offlineplayer.music.ui.theme.BlockShape
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
@@ -243,7 +244,7 @@ private fun SectionLabel(text: String) {
 
 @Composable
 private fun SettingsCard(content: @Composable () -> Unit) {
-    Box(modifier = Modifier.fillMaxWidth().glassSurface(corner = 22.dp)) { content() }
+    Box(modifier = Modifier.fillMaxWidth().glassSurface()) { content() }
 }
 
 @Composable
@@ -322,7 +323,7 @@ private fun InfoRow(title: String, value: String) {
 
 @Composable
 private fun OptionChip(text: String, selected: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(20.dp)
+    val shape = BlockShape
     Box(
         modifier = Modifier
             .clip(shape)

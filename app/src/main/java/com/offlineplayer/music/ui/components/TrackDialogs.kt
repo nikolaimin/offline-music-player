@@ -1,5 +1,6 @@
 package com.offlineplayer.music.ui.components
 
+import com.offlineplayer.music.ui.theme.BlockShape
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -138,7 +139,7 @@ fun TrackEditSheet(
                 OutlinedButton(
                     onClick = onDismiss,
                     modifier = Modifier.weight(1f).height(48.dp),
-                    shape = RoundedCornerShape(24.dp),
+                    shape = BlockShape,
                     border = BorderStroke(1.dp, SecondaryText.copy(alpha = 0.5f))
                 ) {
                     Text("Отмена", color = SecondaryText)
@@ -147,7 +148,7 @@ fun TrackEditSheet(
                     onClick = { onSave(title, artist, album) },
                     enabled = canSave,
                     modifier = Modifier.weight(1f).height(48.dp),
-                    shape = RoundedCornerShape(24.dp),
+                    shape = BlockShape,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Accent,
                         contentColor = Color.Black,

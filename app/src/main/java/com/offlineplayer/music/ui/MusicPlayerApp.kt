@@ -52,7 +52,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import com.offlineplayer.music.ui.theme.BlockShape
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -377,7 +377,7 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
                     Box(
                         modifier = Modifier
                             .size(HeaderButtonSize)
-                            .clip(CircleShape)
+                            .clip(BlockShape)
                             .background(CardColor)
                             .clickable { drawerOpen = true },
                         contentAlignment = Alignment.Center
@@ -399,7 +399,7 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
                         Box(
                             modifier = Modifier
                                 .size(HeaderButtonSize)
-                                .clip(CircleShape)
+                                .clip(BlockShape)
                                 .background(CardColor)
                                 .clickable { profileMenuOpen = true },
                             contentAlignment = Alignment.Center
@@ -416,7 +416,7 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
                         Box(
                             modifier = Modifier
                                 .size(HeaderButtonSize)
-                                .clip(CircleShape)
+                                .clip(BlockShape)
                                 .background(CardColor)
                                 .clickable { if (searchOpen) closeSearch() else searchOpen = true },
                             contentAlignment = Alignment.Center
