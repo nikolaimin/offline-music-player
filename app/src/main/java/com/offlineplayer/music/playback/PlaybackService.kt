@@ -2,26 +2,52 @@ package com.offlineplayer.music.playback
 
 import android.app.PendingIntent
 import android.content.Intent
+import android.os.Bundle
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.session.CommandButton
+import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
+import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionResult
+import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.ListenableFuture
 import com.offlineplayer.music.MainActivity
+import com.offlineplayer.music.R
+import com.offlineplayer.music.data.FavoritesStore
+import com.offlineplayer.music.data.TrackEditStore
+
+/** Команда кнопки «Избранное» в уведомлении плеера. */
+private const val ActionToggleFavorite = "com.offlineplayer.music.TOGGLE_FAVORITE"
 
 /**
  * Сервис воспроизведения. Владеет плеером и сессией, поэтому музыка продолжает играть,
  * когда приложение свёрнуто или экран выключен. Уведомление, экран блокировки и
  * кнопки Bluetooth-наушников подключаются к MediaSession автоматически.
+ *
+ * В уведомлении: обложка трека, значок Planix, актуальные название и исполнитель
+ * (с учётом правок пользователя) и кнопка «Избранное», связанная с приложением.
  */
+@UnstableApi
 class PlaybackService : MediaSessionService() {
 
     private var mediaSession: MediaSession? = null
+    private var metadataPlayer: EditedMetadataPlayer? = null
+    private lateinit var favoritesStore: FavoritesStore
+    private val toggleFavoriteCommand = SessionCommand(ActionToggleFavorite, Bundle.EMPTY)
+    private val stopObserving = mutableListOf<() -> Unit>()
 
     override fun onCreate() {
         super.onCreate()
+
+        favoritesStore = FavoritesStore(applicationContext)
+        val trackEditStore = TrackEditStore(applicationContext)
 
         val player = ExoPlayer.Builder(this)
             .setAudioAttributes(
@@ -52,6 +78,11 @@ class PlaybackService : MediaSessionService() {
                 if (isPlaying) failedInARow = 0
             }
 
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                // У нового трека своё состояние сердечка.
+                refreshCustomLayout()
+            }
+
             override fun onPlayerError(error: PlaybackException) {
                 failedInARow++
                 if (player.hasNextMediaItem() && failedInARow < player.mediaItemCount) {
@@ -69,15 +100,90 @@ class PlaybackService : MediaSessionService() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
-        mediaSession = MediaSession.Builder(this, player)
+        val sessionPlayer = EditedMetadataPlayer(player, trackEditStore)
+        metadataPlayer = sessionPlayer
+
+        mediaSession = MediaSession.Builder(this, sessionPlayer)
             .setSessionActivity(openAppIntent)
+            .setBitmapLoader(ArtworkBitmapLoader(this))
+            .setCallback(object : MediaSession.Callback {
+                override fun onConnect(
+                    session: MediaSession,
+                    controller: MediaSession.ControllerInfo
+                ): MediaSession.ConnectionResult {
+                    val commands = MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS
+                        .buildUpon()
+                        .add(toggleFavoriteCommand)
+                        .build()
+                    return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+                        .setAvailableSessionCommands(commands)
+                        .build()
+                }
+
+                override fun onCustomCommand(
+                    session: MediaSession,
+                    controller: MediaSession.ControllerInfo,
+                    customCommand: SessionCommand,
+                    args: Bundle
+                ): ListenableFuture<SessionResult> {
+                    if (customCommand.customAction == ActionToggleFavorite) {
+                        toggleCurrentFavorite()
+                        return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+                    }
+                    return super.onCustomCommand(session, controller, customCommand, args)
+                }
+            })
             .build()
+
+        // Оформление уведомления: значок Planix и понятное название канала в настройках телефона.
+        setMediaNotificationProvider(
+            DefaultMediaNotificationProvider.Builder(this)
+                .setChannelName(R.string.notification_channel_name)
+                .build()
+                .apply { setSmallIcon(R.drawable.ic_notification_planix) }
+        )
+
+        refreshCustomLayout()
+
+        // Избранное меняют и в приложении, и в уведомлении: сердечко всегда должно совпадать.
+        stopObserving += favoritesStore.observe { refreshCustomLayout() }
+        // Правка названия: перечитываем её и просим уведомление перерисоваться.
+        stopObserving += trackEditStore.observe {
+            metadataPlayer?.reloadEdits()
+            refreshCustomLayout()
+        }
+    }
+
+    /** Добавляет текущий трек в избранное или убирает его оттуда. */
+    private fun toggleCurrentFavorite() {
+        val id = mediaSession?.player?.currentMediaItem?.mediaId?.toLongOrNull() ?: return
+        favoritesStore.setFavorite(id, id !in favoritesStore.loadAll())
+        refreshCustomLayout()
+    }
+
+    /** Обновляет кнопку «Избранное»; заодно уведомление перечитывает название и исполнителя. */
+    private fun refreshCustomLayout() {
+        val session = mediaSession ?: return
+        val id = session.player.currentMediaItem?.mediaId?.toLongOrNull()
+        if (id == null) {
+            session.setCustomLayout(emptyList())
+            return
+        }
+        val favorite = id in favoritesStore.loadAll()
+        val button = CommandButton.Builder()
+            .setDisplayName(if (favorite) "Убрать из избранного" else "В избранное")
+            .setIconResId(if (favorite) R.drawable.ic_notif_heart_filled else R.drawable.ic_notif_heart)
+            .setSessionCommand(toggleFavoriteCommand)
+            .build()
+        session.setCustomLayout(listOf(button))
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? =
         mediaSession
 
     override fun onDestroy() {
+        stopObserving.forEach { it() }
+        stopObserving.clear()
         SleepTimer.release()
         EqualizerEngine.release()
         mediaSession?.run {
@@ -85,6 +191,7 @@ class PlaybackService : MediaSessionService() {
             release()
         }
         mediaSession = null
+        metadataPlayer = null
         super.onDestroy()
     }
 }

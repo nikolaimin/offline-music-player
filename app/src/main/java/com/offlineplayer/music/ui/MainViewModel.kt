@@ -117,6 +117,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val lastPlayedId = MutableStateFlow(playCountStore.lastPlayedId())
     private val favoritesStore = FavoritesStore(application.applicationContext)
     private val favoriteIds = MutableStateFlow(favoritesStore.loadAll())
+    // Избранное можно изменить и из уведомления плеера: подхватываем такие изменения.
+    private val stopObservingFavorites = favoritesStore.observe {
+        favoriteIds.value = favoritesStore.loadAll()
+    }
     private val playlistStore = PlaylistStore(application.applicationContext)
     private val playlists = MutableStateFlow(playlistStore.loadAll())
     private val sortStore = SortStore(application.applicationContext)
@@ -683,6 +687,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun playQueueItem(index: Int) = playerConnection.playQueueItem(index)
 
     override fun onCleared() {
+        stopObservingFavorites()
         playerConnection.release()
         super.onCleared()
     }
