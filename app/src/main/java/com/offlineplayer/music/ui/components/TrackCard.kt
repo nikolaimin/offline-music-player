@@ -33,6 +33,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import com.offlineplayer.music.ui.util.shareTrack
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -106,6 +107,7 @@ fun TrackCard(
         label = "cardActive"
     )
     var menuOpen by remember { mutableStateOf(false) }
+    val shareContext = androidx.compose.ui.platform.LocalContext.current
 
     Row(
         modifier = modifier
@@ -231,6 +233,10 @@ fun TrackCard(
                         menuOpen = false
                         onEdit()
                     }
+                }
+                TrackMenuItem(text = "Поделиться", icon = "↗") {
+                    menuOpen = false
+                    shareTrack(shareContext, trackId, title)
                 }
                 if (onDelete != null) {
                     TrackMenuItem(text = "Удалить с телефона", icon = "✖", color = DangerColor) {
