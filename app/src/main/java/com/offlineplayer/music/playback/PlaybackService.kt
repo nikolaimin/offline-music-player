@@ -155,12 +155,51 @@ class PlaybackService : MediaSessionService() {
 
         refreshCustomLayout()
 
+        // Виджет рабочего стола следит за тем же плеером, что и уведомление.
+        sessionPlayer.addListener(object : Player.Listener {
+            override fun onEvents(player: Player, events: Player.Events) {
+                if (events.containsAny(
+                        Player.EVENT_IS_PLAYING_CHANGED,
+                        Player.EVENT_PLAY_WHEN_READY_CHANGED,
+                        Player.EVENT_PLAYBACK_STATE_CHANGED,
+                        Player.EVENT_MEDIA_ITEM_TRANSITION,
+                        Player.EVENT_MEDIA_METADATA_CHANGED,
+                        Player.EVENT_TIMELINE_CHANGED,
+                        Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED,
+                        Player.EVENT_REPEAT_MODE_CHANGED
+                    )
+                ) updateWidget()
+            }
+        })
+        updateWidget()
+
         // Избранное меняют и в приложении, и в уведомлении: сердечко всегда должно совпадать.
         stopObserving += favoritesStore.observe { refreshCustomLayout() }
         // Правка названия: перечитываем её и просим уведомление перерисоваться.
         stopObserving += trackEditStore.observe {
             metadataPlayer?.reloadEdits()
             refreshCustomLayout()
+            updateWidget()
+        }
+    }
+
+    private val widgetExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
+
+    /** Передаёт виджету текущий трек и состояние; рисуется в фоне (обложка читается с диска). */
+    private fun updateWidget() {
+        val player = metadataPlayer ?: return
+        val item = player.currentMediaItem
+        val id = item?.mediaId?.toLongOrNull()
+        val meta = player.mediaMetadata
+        val title = meta.title?.toString().orEmpty()
+        val artist = meta.artist?.toString().orEmpty()
+        val playing = player.wantsToPlay()
+        val shuffle = player.shuffleModeEnabled
+        val repeat = player.repeatMode
+        val app = applicationContext
+        widgetExecutor.execute {
+            com.offlineplayer.music.widget.PlayerWidget.save(app, id, title, artist, playing, shuffle, repeat)
+            com.offlineplayer.music.widget.PlayerWidget.refresh(app)
         }
     }
 
@@ -196,6 +235,13 @@ class PlaybackService : MediaSessionService() {
         stopObserving.clear()
         SleepTimer.release()
         EqualizerEngine.release()
+        // Сервис остановлен: виджет не должен показывать «играет».
+        val app = applicationContext
+        widgetExecutor.execute {
+            com.offlineplayer.music.widget.PlayerWidget.save(app, null, "", "", false)
+            com.offlineplayer.music.widget.PlayerWidget.refresh(app)
+        }
+        widgetExecutor.shutdown()
         mediaSession?.run {
             player.release()
             release()
