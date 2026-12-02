@@ -9,7 +9,11 @@ import com.offlineplayer.music.data.AchievementStore
 import com.offlineplayer.music.data.FavoritesStore
 import com.offlineplayer.music.data.MusicRepository
 import com.offlineplayer.music.data.PlayCountStore
+import com.offlineplayer.music.data.FolderGroup
 import com.offlineplayer.music.data.PlayHistoryStore
+import com.offlineplayer.music.data.groupFolders
+import com.offlineplayer.music.data.isFolderExcluded
+import com.offlineplayer.music.data.toggleFolderTree
 import com.offlineplayer.music.data.Playlist
 import com.offlineplayer.music.data.PlaylistStore
 import com.offlineplayer.music.data.Profile
@@ -167,7 +171,6 @@ data class AppSettings(
 )
 
 /** Папка с музыкой в списке исключений: сколько в ней треков и исключена ли она. */
-data class LibraryFolderUi(val folder: String, val trackCount: Int, val excluded: Boolean)
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -231,7 +234,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         edits: Map<Long, TrackEdit>,
         excluded: Set<String>
     ): List<Track> {
-        val shown = if (excluded.isEmpty()) all else all.filter { it.folder !in excluded }
+        val shown = if (excluded.isEmpty()) all else all.filter { !isFolderExcluded(it.folder, excluded) }
         return if (edits.isEmpty()) {
             shown
         } else {
@@ -243,12 +246,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** Папки, в которых нашлась музыка (в том числе исключённые), для окна исключений. */
-    val libraryFolders: StateFlow<List<LibraryFolderUi>> =
+    val libraryFolders: StateFlow<List<FolderGroup>> =
         combine(allTracks, excludedFolders) { all, excluded ->
-            val counts = all.groupingBy { it.folder }.eachCount()
-            (counts.keys + excluded).distinct()
-                .map { LibraryFolderUi(it, counts[it] ?: 0, it in excluded) }
-                .sortedBy { it.folder.lowercase() }
+            groupFolders(all.groupingBy { it.folder }.eachCount(), excluded)
         }.flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
@@ -673,6 +673,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         minDurationSec.value = seconds
         loadJob?.cancel()
         loadTracks()
+    }
+
+    /** Исключает или возвращает всю группу подпапок (вместе с будущими). */
+    fun setFolderTreeExcluded(parent: String, excluded: Boolean) {
+        val updated = toggleFolderTree(excludedFolders.value, parent, excluded)
+        settingsStore.setExcludedFolders(updated)
+        excludedFolders.value = updated
     }
 
     fun setFolderExcluded(folder: String, excluded: Boolean) {
