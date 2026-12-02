@@ -980,6 +980,8 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
             onClose = { showSettings = false },
             onResumeChange = viewModel::setResumePlayback,
             onMinDurationChange = viewModel::setMinDurationSec,
+            onCrossfadeChange = viewModel::setCrossfadeSec,
+            onNormalizeChange = viewModel::setNormalizeVolume,
             onFolderExcluded = viewModel::setFolderExcluded,
             onFolderTreeExcluded = viewModel::setFolderTreeExcluded,
             onClearStatistics = viewModel::clearStatistics
