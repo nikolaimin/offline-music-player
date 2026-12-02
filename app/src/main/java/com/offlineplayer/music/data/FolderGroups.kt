@@ -1,6 +1,6 @@
 package com.offlineplayer.music.data
 
-/** Окончание записи, которая исключает папку вместе со всеми её подпапками («Parent/*»). */
+/** Окончание записи, которая исключает папку вместе со всеми её подпапками (родитель + «*»). */
 const val FolderTreeSuffix = "*"
 
 /** Сколько подпапок у одного родителя, чтобы они свернулись в группу. */
@@ -25,7 +25,7 @@ data class FolderGroup(
     val partlyExcluded: Boolean get() = !excluded && entries.any { it.excluded }
 }
 
-/** Папка скрыта: исключена сама или входит в исключённую ветку «Parent/*». */
+/** Папка скрыта: исключена сама или входит в исключённую ветку (родитель + «*»). */
 fun isFolderExcluded(folder: String, excluded: Set<String>): Boolean {
     if (excluded.isEmpty()) return false
     if (folder in excluded) return true
