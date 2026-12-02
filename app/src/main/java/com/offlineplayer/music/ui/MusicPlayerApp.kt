@@ -102,6 +102,8 @@ import com.offlineplayer.music.ui.components.MusicSectionChips
 import com.offlineplayer.music.ui.components.groupByAlbum
 import com.offlineplayer.music.ui.components.groupByArtist
 import com.offlineplayer.music.ui.screens.GroupsScreen
+import com.offlineplayer.music.ui.screens.YearRecapScreen
+import com.offlineplayer.music.ui.components.RecapIcon
 import com.offlineplayer.music.ui.components.AddToPlaylistDialog
 import com.offlineplayer.music.ui.components.MiniPlayer
 import com.offlineplayer.music.ui.components.PickTracksDialog
@@ -166,6 +168,7 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
     var showPlayer by rememberSaveable { mutableStateOf(false) }
     var showEqualizer by rememberSaveable { mutableStateOf(false) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
+    var showRecap by rememberSaveable { mutableStateOf(false) }
     val appSettings by viewModel.settings.collectAsStateWithLifecycle()
     val libraryFolders by viewModel.libraryFolders.collectAsStateWithLifecycle()
     var openFolder by rememberSaveable { mutableStateOf<LibraryFolder?>(null) }
@@ -357,6 +360,7 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
 
     // Настройки открываются из боковой панели поверх приложения.
     BackHandler(enabled = showSettings) { showSettings = false }
+    BackHandler(enabled = showRecap) { showRecap = false }
 
     // Сворачивание приложения: запоминаем, где остановилась музыка.
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.saveResumePoint() }
@@ -808,6 +812,10 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
     // чтобы подключить новый, достаточно добавить для него запись и обработчик ниже.
     val drawerEntries = listOf(
         DrawerEntry("stats", "Статистика", { StatsIcon(color = it, size = 24.dp) }),
+        DrawerEntry(
+            "recap", "Итоги года", { RecapIcon(color = it, size = 24.dp) },
+            subtitle = remember { java.util.Calendar.getInstance().get(java.util.Calendar.YEAR).toString() }
+        ),
         DrawerEntry("playlists", "Плейлисты", { PlaylistTabIcon(color = it, size = 24.dp) }),
         DrawerEntry("favorites", "Избранное", { FavoriteTabIcon(color = it, size = 24.dp) }),
         DrawerEntry(
@@ -860,6 +868,7 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
                 "about" -> aboutOpen = true
                 "equalizer" -> showEqualizer = true
                 "settings" -> showSettings = true
+                "recap" -> showRecap = true
                 "sleep" -> if (playerState.mediaId != null) {
                     sleepOpen = true
                 } else {
@@ -965,6 +974,17 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
             onVirtualizerChange = viewModel::setEqualizerVirtualizer,
             onLoudnessChange = viewModel::setEqualizerLoudness,
             onReset = viewModel::resetEqualizer
+        )
+    }
+
+    AnimatedVisibility(
+        visible = showRecap,
+        enter = fadeIn(tween(300)) + slideInVertically(initialOffsetY = { it / 6 }),
+        exit = fadeOut(tween(200)) + slideOutVertically(targetOffsetY = { it / 6 })
+    ) {
+        YearRecapScreen(
+            loadRecap = { viewModel.yearRecap() },
+            onClose = { showRecap = false }
         )
     }
 

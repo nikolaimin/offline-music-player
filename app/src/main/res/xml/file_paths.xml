@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Картинки «Итогов года», которыми делятся через системное окно. -->
+    <cache-path name="share" path="share/" />
+</paths>

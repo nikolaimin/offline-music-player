@@ -99,3 +99,28 @@ fun PencilIcon(
         drawLine(color, Offset(13.4f * k, 7f * k), Offset(17f * k, 10.6f * k), 2f * k, StrokeCap.Round)
     }
 }
+
+/** Итоги года: четырёхлучевая звезда-искра и маленькая искра рядом. */
+@Composable
+fun RecapIcon(
+    modifier: Modifier = Modifier,
+    color: Color = LocalContentColor.current,
+    size: Dp = 24.dp
+) {
+    Canvas(modifier = modifier.size(size)) {
+        val k = this.size.width / 24f
+        fun spark(cx: Float, cy: Float, r: Float) {
+            val p = androidx.compose.ui.graphics.Path().apply {
+                moveTo(cx * k, (cy - r) * k)
+                quadraticTo(cx * k, cy * k, (cx + r) * k, cy * k)
+                quadraticTo(cx * k, cy * k, cx * k, (cy + r) * k)
+                quadraticTo(cx * k, cy * k, (cx - r) * k, cy * k)
+                quadraticTo(cx * k, cy * k, cx * k, (cy - r) * k)
+                close()
+            }
+            drawPath(p, color, style = Stroke(width = 1.8f * k, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+        }
+        spark(10f, 13f, 8f)
+        spark(19f, 5f, 3.5f)
+    }
+}

@@ -11,6 +11,10 @@ import com.offlineplayer.music.data.MusicRepository
 import com.offlineplayer.music.data.PlayCountStore
 import com.offlineplayer.music.data.FolderGroup
 import com.offlineplayer.music.data.PlayHistoryStore
+import com.offlineplayer.music.data.RecapTrack
+import com.offlineplayer.music.data.YearRecap
+import com.offlineplayer.music.data.YearStatsStore
+import com.offlineplayer.music.data.buildYearRecap
 import com.offlineplayer.music.data.groupFolders
 import com.offlineplayer.music.data.isFolderExcluded
 import com.offlineplayer.music.data.toggleFolderTree
@@ -202,6 +206,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     // История прослушиваний, общее число прослушиваний и полученные достижения профиля.
     private val playHistoryStore = PlayHistoryStore(application.applicationContext)
     private val playHistory = MutableStateFlow(playHistoryStore.loadAll())
+    private val yearStatsStore = YearStatsStore(application.applicationContext)
     private val totalPlays = MutableStateFlow(playHistoryStore.totalPlays())
     private val achievementStore = AchievementStore(application.applicationContext)
     private val unlockedAchievements = MutableStateFlow(achievementStore.loadAll())
@@ -444,6 +449,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         playCounts.value = playCountStore.loadAll()
                         // Та же засчитанная запись идёт в историю и в общее число для профиля.
                         playHistoryStore.recordPlay(trackId, System.currentTimeMillis())
+                        yearStatsStore.record(trackId, System.currentTimeMillis())
                         playHistory.value = playHistoryStore.loadAll()
                         totalPlays.value = playHistoryStore.totalPlays()
                     }
@@ -706,7 +712,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** Стирает статистику прослушиваний, историю и достижения. Избранное и плейлисты остаются. */
+    /** «Итоги года» по библиотеке (с учётом правок названий). Считается в фоне. */
+    suspend fun yearRecap(year: Int = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)): YearRecap =
+        withContext(Dispatchers.Default) {
+            val byId = visibleTracks(allTracks.value, trackEdits.value, emptySet()).associateBy { it.id }
+            buildYearRecap(yearStatsStore.load(year)) { id ->
+                byId[id]?.let { RecapTrack(it.id, it.title, it.artist, it.album, it.durationMs) }
+            }
+        }
+
     fun clearStatistics() {
+        yearStatsStore.clearAll()
         playCountStore.clearAll()
         playCounts.value = emptyMap()
         lastPlayedId.value = null
