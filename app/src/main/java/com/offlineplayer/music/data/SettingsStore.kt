@@ -5,6 +5,8 @@ import android.content.Context
 /** Настройки приложения. Хранятся на телефоне в SharedPreferences, как и остальные данные. */
 private const val KeyRepeatMode = "repeat_mode"
 private const val KeyShuffle = "shuffle_enabled"
+private const val KeyCrossfade = "crossfade_sec"
+private const val KeyNormalize = "normalize_volume"
 
 class SettingsStore(context: Context) {
 
@@ -29,6 +31,20 @@ class SettingsStore(context: Context) {
 
     fun setShuffleEnabled(value: Boolean) {
         prefs.edit().putBoolean(KeyShuffle, value).apply()
+    }
+
+    /** Длительность плавного перехода между треками в секундах (0 — выключено). */
+    fun crossfadeSec(): Int = prefs.getInt(KeyCrossfade, 0)
+
+    fun setCrossfadeSec(value: Int) {
+        prefs.edit().putInt(KeyCrossfade, value).apply()
+    }
+
+    /** Выравнивать громкость по тегам ReplayGain. */
+    fun normalizeVolume(): Boolean = prefs.getBoolean(KeyNormalize, false)
+
+    fun setNormalizeVolume(value: Boolean) {
+        prefs.edit().putBoolean(KeyNormalize, value).apply()
     }
 
     /** Пропускать длинные паузы тишины в треках. */

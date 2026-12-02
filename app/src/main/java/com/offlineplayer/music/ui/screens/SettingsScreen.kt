@@ -77,6 +77,8 @@ fun SettingsScreen(
     onClose: () -> Unit,
     onResumeChange: (Boolean) -> Unit,
     onMinDurationChange: (Int) -> Unit,
+    onCrossfadeChange: (Int) -> Unit,
+    onNormalizeChange: (Boolean) -> Unit,
     onFolderExcluded: (folder: String, excluded: Boolean) -> Unit,
     onFolderTreeExcluded: (parent: String, excluded: Boolean) -> Unit,
     onClearStatistics: () -> Unit
@@ -127,6 +129,38 @@ fun SettingsScreen(
                     subtitle = "При запуске вернуть последний трек и позицию",
                     checked = settings.resumePlayback,
                     onChange = onResumeChange
+                )
+            }
+            SettingsCard {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text("Плавные переходы", color = Color.White, fontSize = 16.sp)
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = "Трек мягко затихает в конце, а следующий плавно нарастает",
+                        color = SecondaryText,
+                        fontSize = 13.sp
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf(0 to "Выкл", 2 to "2 с", 4 to "4 с", 6 to "6 с", 8 to "8 с").forEach { (sec, label) ->
+                            OptionChip(
+                                text = label,
+                                selected = settings.crossfadeSec == sec,
+                                onClick = { onCrossfadeChange(sec) }
+                            )
+                        }
+                    }
+                }
+            }
+            SettingsCard {
+                SwitchRow(
+                    title = "Выравнивание громкости",
+                    subtitle = "Громкие треки звучат тише, чтобы громкость не скакала. Работает для файлов с тегами ReplayGain",
+                    checked = settings.normalizeVolume,
+                    onChange = onNormalizeChange
                 )
             }
 

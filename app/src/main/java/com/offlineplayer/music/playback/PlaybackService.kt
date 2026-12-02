@@ -78,7 +78,9 @@ class PlaybackService : MediaSessionService() {
         // Эквалайзер подключается к аудиосессии плеера и переподключается, если она сменится.
         EqualizerEngine.init(applicationContext)
         EqualizerEngine.attach(player.audioSessionId)
+        PlayerVolume.attach(player)
         SleepTimer.attach(player)
+        SmoothTransitions.attach(player, applicationContext)
 
         // Если файл не открылся, переходим к следующему треку, а не застреваем на ошибке.
         // Счётчик подряд идущих ошибок не даёт зациклиться, когда не играет ни один файл.
@@ -243,6 +245,8 @@ class PlaybackService : MediaSessionService() {
         stopObserving.forEach { it() }
         stopObserving.clear()
         SleepTimer.release()
+        SmoothTransitions.release()
+        PlayerVolume.release()
         EqualizerEngine.release()
         // Сервис остановлен: виджет не должен показывать «играет».
         val app = applicationContext

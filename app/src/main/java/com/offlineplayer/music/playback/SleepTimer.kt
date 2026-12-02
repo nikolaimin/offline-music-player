@@ -45,7 +45,7 @@ object SleepTimer {
                 finish()
                 return
             }
-            if (left < FadeMs) exo.volume = left.toFloat() / FadeMs
+            if (left < FadeMs) PlayerVolume.setSleep(left.toFloat() / FadeMs)
             // Секунды в состоянии публикуются только при смене, чтобы не будить интерфейс зря.
             _state.value = SleepTimerState(active = true, remainingMs = (left + 999) / 1000 * 1000)
             handler.postDelayed(this, TickMs)
@@ -80,7 +80,7 @@ object SleepTimer {
         _state.value = SleepTimerState(active = true, remainingMs = minutes * 60_000L)
         handler.post(tick)
         // Если плеер сейчас не играет, отсчёт всё равно идёт; пауза в конце безвредна.
-        exo.volume = 1f
+        PlayerVolume.setSleep(1f)
     }
 
     /** Остановить музыку, когда закончится текущий трек. */
@@ -96,7 +96,9 @@ object SleepTimer {
         handler.removeCallbacks(tick)
         player?.let {
             it.pauseAtEndOfMediaItems = false
-            it.volume = 1f
+        }
+        PlayerVolume.setSleep(1f)
+        player?.let {
         }
         _state.value = SleepTimerState()
     }

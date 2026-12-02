@@ -167,7 +167,9 @@ internal fun buildSmartLists(
 data class AppSettings(
     val resumePlayback: Boolean = true,
     val minDurationSec: Int = SettingsStore.DefaultMinDurationSec,
-    val excludedFolders: Set<String> = emptySet()
+    val excludedFolders: Set<String> = emptySet(),
+    val crossfadeSec: Int = 0,
+    val normalizeVolume: Boolean = false
 )
 
 /** Папка с музыкой в списке исключений: сколько в ней треков и исключена ли она. */
@@ -209,14 +211,29 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val resumeEnabled = MutableStateFlow(settingsStore.resumePlayback())
     private val minDurationSec = MutableStateFlow(settingsStore.minDurationSec())
     private val excludedFolders = MutableStateFlow(settingsStore.excludedFolders())
+    private val crossfadeSec = MutableStateFlow(settingsStore.crossfadeSec())
+    private val normalizeVolume = MutableStateFlow(settingsStore.normalizeVolume())
 
     val settings: StateFlow<AppSettings> =
-        combine(resumeEnabled, minDurationSec, excludedFolders) { resume, minSec, excluded ->
-            AppSettings(resume, minSec, excluded)
+        combine(resumeEnabled, minDurationSec, excludedFolders, crossfadeSec, normalizeVolume) { resume, minSec, excluded, fade, normalize ->
+            AppSettings(resume, minSec, excluded, fade, normalize)
         }.stateIn(
             viewModelScope, SharingStarted.Eagerly,
-            AppSettings(resumeEnabled.value, minDurationSec.value, excludedFolders.value)
+            AppSettings(resumeEnabled.value, minDurationSec.value, excludedFolders.value, crossfadeSec.value, normalizeVolume.value)
         )
+
+    /** Плавные переходы между треками; сервис читает настройку сам, здесь — только сохранение. */
+    fun setCrossfadeSec(seconds: Int) {
+        settingsStore.setCrossfadeSec(seconds)
+        crossfadeSec.value = seconds
+    }
+
+    fun setNormalizeVolume(enabled: Boolean) {
+        settingsStore.setNormalizeVolume(enabled)
+        normalizeVolume.value = enabled
+        // Сервис в том же процессе: применяем сразу, если он запущен.
+        com.offlineplayer.music.playback.SmoothTransitions.refresh()
+    }
 
     private val allTracks = MutableStateFlow<List<Track>>(emptyList())
     private val query = MutableStateFlow("")
