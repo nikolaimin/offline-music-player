@@ -94,6 +94,9 @@ import com.offlineplayer.music.data.Track
 import com.offlineplayer.music.data.TrackSort
 import com.offlineplayer.music.ui.components.SortMenuButton
 import com.offlineplayer.music.ui.components.LibraryFolder
+import com.offlineplayer.music.ui.components.SelectionBar
+import com.offlineplayer.music.ui.components.TrackSelection
+import com.offlineplayer.music.ui.util.shareTracks
 import com.offlineplayer.music.ui.components.MusicSection
 import com.offlineplayer.music.ui.components.MusicSectionChips
 import com.offlineplayer.music.ui.components.groupByAlbum
@@ -358,12 +361,31 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
     // Сворачивание приложения: запоминаем, где остановилась музыка.
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.saveResumePoint() }
 
+    // «Назад» и смена вкладки отменяют выбор треков.
+    BackHandler(enabled = TrackSelection.active && !playerVisible) { TrackSelection.clear() }
+    LaunchedEffect(selectedTab) { TrackSelection.clear() }
+
     Box(modifier = Modifier.fillMaxSize()) {
 
     Scaffold(
         containerColor = Background,
         bottomBar = {
             Column {
+                // Панель действий, пока выбраны треки.
+                AnimatedVisibility(
+                    visible = TrackSelection.active,
+                    enter = expandVertically(tween(220)) + fadeIn(tween(220)),
+                    exit = shrinkVertically(tween(180)) + fadeOut(tween(150))
+                ) {
+                    SelectionBar(
+                        count = TrackSelection.ids.size,
+                        onShare = {
+                            shareTracks(context, TrackSelection.ids.toList())
+                            TrackSelection.clear()
+                        },
+                        onCancel = { TrackSelection.clear() }
+                    )
+                }
                 if (playerState.mediaId != null) {
                     MiniPlayer(
                         state = playerState,

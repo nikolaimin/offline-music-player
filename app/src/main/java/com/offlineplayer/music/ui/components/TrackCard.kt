@@ -10,6 +10,10 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -75,6 +79,7 @@ private val ActiveBorder = Brush.linearGradient(
  * длительность и меню «⋮» справа. Играющий трек выделяется свечением и эквалайзером.
  * Все анимации (нажатие, подсветка) рисуются без перекомпоновки списка.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun TrackCard(
     trackId: Long,
@@ -108,6 +113,8 @@ fun TrackCard(
     )
     var menuOpen by remember { mutableStateOf(false) }
     val shareContext = androidx.compose.ui.platform.LocalContext.current
+    val selecting = TrackSelection.active
+    val selected = trackId in TrackSelection.ids
 
     Row(
         modifier = modifier
@@ -116,11 +123,13 @@ fun TrackCard(
                 scaleX = scale
                 scaleY = scale
             }
+            .then(if (selected) Modifier.background(Accent.copy(alpha = 0.16f), BlockShape) else Modifier)
             .drawBehind { drawFlatCardBackground(active) }
-            .clickable(
+            .combinedClickable(
                 interactionSource = interactionSource,
                 indication = null,
-                onClick = onClick
+                onClick = { if (selecting) TrackSelection.toggle(trackId) else onClick() },
+                onLongClick = { if (!selecting) TrackSelection.start(trackId) }
             )
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -172,10 +181,23 @@ fun TrackCard(
                 modifier = Modifier
                     .size(36.dp)
                     .clip(BlockShape)
-                    .clickable { menuOpen = true },
+                    .clickable { if (selecting) TrackSelection.toggle(trackId) else menuOpen = true },
                 contentAlignment = Alignment.Center
             ) {
-                MoreDots(color = SecondaryText)
+                if (selecting) {
+                    Box(
+                        modifier = Modifier
+                            .size(22.dp)
+                            .clip(CircleShape)
+                            .background(if (selected) Accent else Color.Transparent)
+                            .border(1.5.dp, if (selected) Accent else SecondaryText, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (selected) Text("✓", color = Color.Black, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    }
+                } else {
+                    MoreDots(color = SecondaryText)
+                }
             }
 
             DropdownMenu(
@@ -237,6 +259,10 @@ fun TrackCard(
                 TrackMenuItem(text = "Поделиться", icon = "↗") {
                     menuOpen = false
                     shareTrack(shareContext, trackId, title)
+                }
+                TrackMenuItem(text = "Выбрать несколько", icon = "☑") {
+                    menuOpen = false
+                    TrackSelection.start(trackId)
                 }
                 if (onDelete != null) {
                     TrackMenuItem(text = "Удалить с телефона", icon = "✖", color = DangerColor) {
