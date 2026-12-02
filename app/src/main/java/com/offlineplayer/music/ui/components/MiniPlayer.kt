@@ -118,7 +118,7 @@ fun MiniPlayer(
                     fontSize = 14.sp,
                     style = TextStyle(shadow = TextOverImageShadow),
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    modifier = Modifier.scrollingText()
                 )
                 Text(
                     state.artist,

@@ -158,8 +158,11 @@ fun TrackCard(
                     fontWeight = FontWeight.Medium,
                     fontSize = 16.sp,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false)
+                    // Бежит только название играющего трека: десятки бегущих строк в списке утомляют.
+                    overflow = if (active) TextOverflow.Clip else TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .scrollingText(enabled = active)
                 )
             }
             Spacer(modifier = Modifier.height(3.dp))

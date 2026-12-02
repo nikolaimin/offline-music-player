@@ -70,6 +70,7 @@ import com.offlineplayer.music.ui.components.appBackground
 import com.offlineplayer.music.ui.components.LyricsIcon
 import com.offlineplayer.music.ui.components.LyricsPanel
 import com.offlineplayer.music.ui.components.WaveformSeekBar
+import com.offlineplayer.music.ui.components.scrollingText
 import com.offlineplayer.music.data.EmbeddedLyrics
 import com.offlineplayer.music.data.LyricsData
 import com.offlineplayer.music.data.LyricsFetcher
@@ -312,7 +313,7 @@ fun NowPlayingScreen(
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    modifier = Modifier.scrollingText()
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
@@ -320,7 +321,7 @@ fun NowPlayingScreen(
                     color = SecondaryText,
                     fontSize = 13.sp,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    modifier = Modifier.scrollingText()
                 )
             }
 
