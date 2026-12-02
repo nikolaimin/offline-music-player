@@ -70,6 +70,7 @@ import com.offlineplayer.music.ui.components.appBackground
 import com.offlineplayer.music.ui.components.LyricsIcon
 import com.offlineplayer.music.ui.components.LyricsPanel
 import com.offlineplayer.music.ui.components.WaveformSeekBar
+import com.offlineplayer.music.data.EmbeddedLyrics
 import com.offlineplayer.music.data.LyricsData
 import com.offlineplayer.music.data.LyricsFetcher
 import com.offlineplayer.music.data.LyricsResult
@@ -209,6 +210,14 @@ fun NowPlayingScreen(
                     val id = lyricsTrackId ?: return@LaunchedEffect
                     if (!lyrics.isEmpty || lyrics.userMade) return@LaunchedEffect
                     if (state.durationMs <= 0L) return@LaunchedEffect
+                    // Сначала текст, встроенный в сам файл: без интернета и всегда точный.
+                    lyricsStatus = LyricsStatus.Searching
+                    EmbeddedLyrics.read(appContext, id)?.let { found ->
+                        lyricsStore.saveFound(id, found.plain, found.synced)
+                        lyrics = lyricsStore.get(id)
+                        lyricsStatus = LyricsStatus.Idle
+                        return@LaunchedEffect
+                    }
                     if (retryTick == 0 && lyricsStore.recentlyNotFound(id)) {
                         lyricsStatus = LyricsStatus.NotFound
                         return@LaunchedEffect
