@@ -93,10 +93,70 @@ data class LibraryUiState(
     val favorites: List<Track> = emptyList(),
     val favoriteIds: Set<Long> = emptySet(),
     val playlists: List<PlaylistUi> = emptyList(),
+    /** Умные подборки (пусто при поиске). */
+    val smartLists: List<SmartList> = emptyList(),
     /** Вся библиотека без учёта поиска (выбор треков для плейлиста). */
     val library: List<Track> = emptyList(),
     /** id треков, у которых данные изменены пользователем. */
     val editedIds: Set<Long> = emptySet()
+)
+
+/** Умная подборка: собирается автоматически из статистики и данных треков. */
+data class SmartList(
+    /** Отрицательный номер, чтобы не пересекаться с id обычных плейлистов. */
+    val id: Long,
+    val title: String,
+    val emptyText: String,
+    val tracks: List<Track>
+)
+
+const val SmartTopId = -1L
+const val SmartForgottenId = -2L
+const val SmartUnplayedId = -3L
+const val SmartNewId = -4L
+const val SmartShortId = -5L
+
+private const val SmartLimit = 50
+private const val NewDays = 30
+private const val ShortTrackMs = 3 * 60_000L
+
+/** Строит умные подборки. [recentPlayedIds] — id недавно прослушанных (из истории). */
+internal fun buildSmartLists(
+    all: List<Track>,
+    counts: Map<Long, Int>,
+    recentPlayedIds: Set<Long>,
+    nowSec: Long
+): List<SmartList> = listOf(
+    SmartList(
+        SmartTopId, "Топ прослушиваний", "Пока нет прослушанных треков",
+        all.filter { (counts[it.id] ?: 0) > 0 }
+            .sortedByDescending { counts[it.id] ?: 0 }
+            .take(SmartLimit)
+    ),
+    SmartList(
+        SmartForgottenId, "Давно не слушал", "Нет забытых треков",
+        all.filter { (counts[it.id] ?: 0) > 0 && it.id !in recentPlayedIds }
+            .sortedBy { counts[it.id] ?: 0 }
+            .take(SmartLimit)
+    ),
+    SmartList(
+        SmartUnplayedId, "Ещё не слушал", "Вы слушали всё",
+        all.filter { (counts[it.id] ?: 0) == 0 }
+            .sortedByDescending { it.dateAddedSec }
+            .take(SmartLimit)
+    ),
+    SmartList(
+        SmartNewId, "Новое за месяц", "За последний месяц ничего не добавлено",
+        all.filter { nowSec - it.dateAddedSec <= NewDays * 86_400L }
+            .sortedByDescending { it.dateAddedSec }
+            .take(SmartLimit)
+    ),
+    SmartList(
+        SmartShortId, "Короткие треки", "Нет треков короче 3 минут",
+        all.filter { it.durationMs in 1 until ShortTrackMs }
+            .sortedBy { it.title.lowercase() }
+            .take(SmartLimit)
+    )
 )
 
 /** Настройки, которые меняют работу приложения. */
@@ -291,6 +351,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }.let { lists ->
                     if (playlistsOrder == PlaylistSort.Name) lists.sortedBy { it.name.lowercase() } else lists
                 },
+                smartLists = if (browsing) {
+                    buildSmartLists(
+                        all, counts,
+                        playHistoryStore.loadAll().mapTo(HashSet()) { it.trackId },
+                        System.currentTimeMillis() / 1000
+                    ).filter { it.tracks.isNotEmpty() }
+                } else emptyList(),
                 library = all,
                 editedIds = extra.editedIds
             )
@@ -668,6 +735,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun setEqualizerBand(band: Int, levelMb: Int) = EqualizerEngine.setBandLevel(band, levelMb)
 
     fun commitEqualizer() = EqualizerEngine.commit()
+
+    fun setEqualizerBass(v: Int) = EqualizerEngine.setBass(v)
+
+    fun setEqualizerVirtualizer(v: Int) = EqualizerEngine.setVirtualizer(v)
+
+    fun setEqualizerLoudness(v: Int) = EqualizerEngine.setLoudness(v)
 
     fun resetEqualizer() = EqualizerEngine.reset()
 

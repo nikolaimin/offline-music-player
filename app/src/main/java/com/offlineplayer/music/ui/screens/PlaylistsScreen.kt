@@ -1,6 +1,9 @@
 package com.offlineplayer.music.ui.screens
 
 import com.offlineplayer.music.ui.theme.BlockShape
+import com.offlineplayer.music.ui.SmartList
+import com.offlineplayer.music.ui.theme.CardColor
+import com.offlineplayer.music.ui.components.Artwork
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -68,7 +71,9 @@ fun PlaylistsScreen(
     onRename: (PlaylistUi) -> Unit,
     onDelete: (PlaylistUi) -> Unit,
     sort: PlaylistSort = PlaylistSort.Created,
-    onSortChange: ((PlaylistSort) -> Unit)? = null
+    onSortChange: ((PlaylistSort) -> Unit)? = null,
+    smartLists: List<SmartList> = emptyList(),
+    onOpenSmart: (Long) -> Unit = {}
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
         Spacer(modifier = Modifier.height(10.dp))
@@ -92,11 +97,7 @@ fun PlaylistsScreen(
 
         Spacer(modifier = Modifier.height(14.dp))
 
-        if (playlists.isEmpty()) {
-            Box(modifier = Modifier.padding(end = 20.dp)) {
-                EmptyState("Плейлистов пока нет. Нажмите «＋ Создать»")
-            }
-        } else {
+        run {
             val listState = rememberLazyListState()
 
             Box(modifier = Modifier.fillMaxSize()) {
@@ -107,6 +108,29 @@ fun PlaylistsScreen(
                     contentPadding = PaddingValues(end = 20.dp, bottom = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    if (smartLists.isNotEmpty()) {
+                        item(key = "smart_title") {
+                            Text("Умные подборки", color = SecondaryText, fontFamily = SecondaryFont, fontSize = 13.sp)
+                        }
+                        items(smartLists.chunked(2), key = { row -> "smart_${row.first().id}" }) { row ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                row.forEach { smart ->
+                                    SmartTile(
+                                        smart = smart,
+                                        onClick = { onOpenSmart(smart.id) },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                                if (row.size == 1) Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
+                        item(key = "mine_title") {
+                            Text("Мои плейлисты", color = SecondaryText, fontFamily = SecondaryFont, fontSize = 13.sp)
+                        }
+                    }
+                    if (playlists.isEmpty()) {
+                        item(key = "empty") { EmptyState("Плейлистов пока нет. Нажмите «＋ Создать»") }
+                    }
                     items(playlists, key = { it.id }) { playlist ->
                         PlaylistCard(
                             playlist = playlist,
@@ -122,6 +146,43 @@ fun PlaylistsScreen(
                     modifier = Modifier.align(Alignment.CenterEnd)
                 )
             }
+        }
+    }
+}
+
+/** Плитка умной подборки: обложка первого трека, название и число треков. */
+@Composable
+private fun SmartTile(smart: SmartList, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .height(60.dp)
+            .clip(BlockShape)
+            .background(CardColor)
+            .clickable(onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Artwork(
+            trackId = smart.tracks.firstOrNull()?.id,
+            modifier = Modifier.size(60.dp),
+            placeholderSize = 24.sp
+        )
+        Column(modifier = Modifier.weight(1f).padding(horizontal = 10.dp)) {
+            Text(
+                text = smart.title,
+                color = Color.White,
+                fontFamily = TrackTitleFont,
+                fontWeight = FontWeight.Medium,
+                fontSize = 13.sp,
+                lineHeight = 16.sp,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = "${smart.tracks.size}",
+                color = SecondaryText,
+                fontFamily = SecondaryFont,
+                fontSize = 11.sp
+            )
         }
     }
 }

@@ -1,7 +1,10 @@
 package com.offlineplayer.music.playback
 
 import android.content.Context
+import android.media.audiofx.BassBoost
 import android.media.audiofx.Equalizer
+import android.media.audiofx.LoudnessEnhancer
+import android.media.audiofx.Virtualizer
 import android.util.Log
 import androidx.media3.common.C
 import com.offlineplayer.music.data.CustomPreset
@@ -41,8 +44,18 @@ data class EqualizerState(
     /** Текущие уровни полос, милли-децибелы. */
     val levelsMb: List<Int> = emptyList(),
     /** Номер пресета в [EqualizerPresets] или [CustomPreset]. */
-    val preset: Int = 0
+    val preset: Int = 0,
+    /** Дополнительные эффекты; значения 0..1000 (громкость — милли-децибелы). Поддержка зависит от телефона. */
+    val bassSupported: Boolean = false,
+    val bass: Int = 0,
+    val virtualizerSupported: Boolean = false,
+    val virtualizer: Int = 0,
+    val loudnessSupported: Boolean = false,
+    val loudnessMb: Int = 0
 )
+
+/** Верхняя граница ползунков дополнительных эффектов. */
+const val ExtraEffectMax = 1000
 
 /**
  * Системный эквалайзер Android, подключённый к аудиосессии плеера.
@@ -55,6 +68,9 @@ object EqualizerEngine {
 
     private var store: EqualizerStore? = null
     private var equalizer: Equalizer? = null
+    private var bassBoost: BassBoost? = null
+    private var virtualizer: Virtualizer? = null
+    private var loudness: LoudnessEnhancer? = null
 
     private val _state = MutableStateFlow(EqualizerState())
     val state: StateFlow<EqualizerState> = _state.asStateFlow()
@@ -99,14 +115,42 @@ object EqualizerEngine {
             eq.setEnabled(saved?.enabled ?: false)
 
             equalizer = eq
+
+            // Дополнительные эффекты: каждый создаётся отдельно, на части телефонов их нет.
+            val enabled = eq.enabled
+            val bass = saved?.bass ?: 0
+            val virt = saved?.virtualizer ?: 0
+            val loud = saved?.loudnessMb ?: 0
+            bassBoost = try {
+                BassBoost(0, audioSessionId).takeIf { it.strengthSupported }?.also {
+                    it.setStrength(bass.toShort()); it.enabled = enabled
+                }
+            } catch (e: Exception) { Log.w(Tag, "BassBoost недоступен", e); null }
+            virtualizer = try {
+                Virtualizer(0, audioSessionId).takeIf { it.strengthSupported }?.also {
+                    it.setStrength(virt.toShort()); it.enabled = enabled
+                }
+            } catch (e: Exception) { Log.w(Tag, "Virtualizer недоступен", e); null }
+            loudness = try {
+                LoudnessEnhancer(audioSessionId).also {
+                    it.setTargetGain(loud); it.enabled = enabled
+                }
+            } catch (e: Exception) { Log.w(Tag, "LoudnessEnhancer недоступен", e); null }
+
             _state.value = EqualizerState(
                 available = true,
-                enabled = eq.enabled,
+                enabled = enabled,
                 bandFreqsHz = freqs,
                 minLevelMb = min,
                 maxLevelMb = max,
                 levelsMb = levels,
-                preset = storedPreset
+                preset = storedPreset,
+                bassSupported = bassBoost != null,
+                bass = bass,
+                virtualizerSupported = virtualizer != null,
+                virtualizer = virt,
+                loudnessSupported = loudness != null,
+                loudnessMb = loud
             )
         } catch (e: Exception) {
             // На части телефонов эффект недоступен: приложение продолжает работать без него.
@@ -126,6 +170,9 @@ object EqualizerEngine {
         val eq = equalizer ?: return
         try {
             eq.setEnabled(enabled)
+            runCatching { bassBoost?.enabled = enabled }
+            runCatching { virtualizer?.enabled = enabled }
+            runCatching { loudness?.enabled = enabled }
             _state.value = _state.value.copy(enabled = eq.enabled)
             persist()
         } catch (e: Exception) {
@@ -164,6 +211,24 @@ object EqualizerEngine {
         }
     }
 
+    /** Усиление баса, 0..[ExtraEffectMax]. */
+    fun setBass(strength: Int) {
+        val v = strength.coerceIn(0, ExtraEffectMax)
+        if (runCatching { bassBoost?.setStrength(v.toShort()) }.isSuccess) _state.value = _state.value.copy(bass = v)
+    }
+
+    /** Объёмный звук, 0..[ExtraEffectMax]. */
+    fun setVirtualizer(strength: Int) {
+        val v = strength.coerceIn(0, ExtraEffectMax)
+        if (runCatching { virtualizer?.setStrength(v.toShort()) }.isSuccess) _state.value = _state.value.copy(virtualizer = v)
+    }
+
+    /** Добавка громкости в милли-децибелах, 0..[ExtraEffectMax]. */
+    fun setLoudness(gainMb: Int) {
+        val v = gainMb.coerceIn(0, ExtraEffectMax)
+        if (runCatching { loudness?.setTargetGain(v) }.isSuccess) _state.value = _state.value.copy(loudnessMb = v)
+    }
+
     /** Сохраняет текущие настройки (после окончания перетаскивания полосы). */
     fun commit() = persist()
 
@@ -171,7 +236,7 @@ object EqualizerEngine {
 
     private fun persist() {
         val s = _state.value
-        store?.save(s.enabled, s.preset, s.levelsMb)
+        store?.save(s.enabled, s.preset, s.levelsMb, s.bass, s.virtualizer, s.loudnessMb)
     }
 
     private fun releaseEffect() {
@@ -181,6 +246,12 @@ object EqualizerEngine {
             Log.e(Tag, "Не удалось освободить эквалайзер", e)
         }
         equalizer = null
+        runCatching { bassBoost?.release() }
+        bassBoost = null
+        runCatching { virtualizer?.release() }
+        virtualizer = null
+        runCatching { loudness?.release() }
+        loudness = null
     }
 
     /** Уровни полос для пресета: усиление между опорными частотами считается по логарифму частоты. */

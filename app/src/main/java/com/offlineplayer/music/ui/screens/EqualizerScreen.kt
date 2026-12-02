@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.offlineplayer.music.data.CustomPreset
 import com.offlineplayer.music.playback.EqualizerPresets
+import com.offlineplayer.music.playback.ExtraEffectMax
 import com.offlineplayer.music.playback.EqualizerState
 import com.offlineplayer.music.ui.components.appBackground
 import com.offlineplayer.music.ui.theme.Accent
@@ -62,6 +63,9 @@ fun EqualizerScreen(
     onPreset: (Int) -> Unit,
     onBandChange: (band: Int, levelMb: Int) -> Unit,
     onBandChangeFinished: () -> Unit,
+    onBassChange: (Int) -> Unit,
+    onVirtualizerChange: (Int) -> Unit,
+    onLoudnessChange: (Int) -> Unit,
     onReset: () -> Unit
 ) {
     Column(
@@ -198,6 +202,28 @@ fun EqualizerScreen(
                     }
                 }
             }
+
+            // Дополнительные эффекты: показываются только те, что поддерживает телефон.
+            if (state.bassSupported || state.virtualizerSupported || state.loudnessSupported) {
+                Spacer(modifier = Modifier.height(12.dp))
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(BlockShape)
+                        .background(CardColor)
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                ) {
+                    if (state.bassSupported) {
+                        EffectSlider("Бас", state.bass, 0, ExtraEffectMax, "${state.bass / 10}%", state.enabled, onBassChange, onBandChangeFinished)
+                    }
+                    if (state.virtualizerSupported) {
+                        EffectSlider("Объёмный звук", state.virtualizer, 0, ExtraEffectMax, "${state.virtualizer / 10}%", state.enabled, onVirtualizerChange, onBandChangeFinished)
+                    }
+                    if (state.loudnessSupported) {
+                        EffectSlider("Громкость", state.loudnessMb, 0, ExtraEffectMax, "+${String.format(Locale.US, "%.1f", state.loudnessMb / 100f)} дБ", state.enabled, onLoudnessChange, onBandChangeFinished)
+                    }
+                }
+            }
         }
 
         Spacer(modifier = Modifier.height(20.dp))
@@ -214,6 +240,39 @@ fun EqualizerScreen(
         }
 
         Spacer(modifier = Modifier.height(24.dp))
+    }
+}
+
+/** Горизонтальный ползунок дополнительного эффекта: название слева, значение справа. */
+@Composable
+private fun EffectSlider(
+    title: String,
+    value: Int,
+    min: Int,
+    max: Int,
+    valueText: String,
+    enabled: Boolean,
+    onChange: (Int) -> Unit,
+    onFinished: () -> Unit
+) {
+    Column {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(title, color = Color.White, fontSize = 13.sp, modifier = Modifier.weight(1f))
+            Text(valueText, color = SecondaryText, fontFamily = SecondaryFont, fontSize = 12.sp)
+        }
+        androidx.compose.material3.Slider(
+            value = value.toFloat(),
+            onValueChange = { if (enabled) onChange(it.roundToInt()) },
+            onValueChangeFinished = onFinished,
+            valueRange = min.toFloat()..max.toFloat(),
+            enabled = enabled,
+            colors = androidx.compose.material3.SliderDefaults.colors(
+                thumbColor = Accent,
+                activeTrackColor = Accent,
+                inactiveTrackColor = Color.White.copy(alpha = 0.12f)
+            ),
+            modifier = Modifier.height(28.dp)
+        )
     }
 }
 
