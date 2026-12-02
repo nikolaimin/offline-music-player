@@ -113,7 +113,7 @@ object SmoothTransitions {
     }
 }
 
-    /** Множитель громкости 0..1 по положению в треке. */
+/** Множитель громкости 0..1 по положению в треке. */
 internal fun fadeFactor(positionMs: Long, durationMs: Long, fadeMs: Long): Float {
     if (fadeMs <= 0 || durationMs == C.TIME_UNSET || durationMs <= 0) return 1f
     // На коротком треке переход не длиннее трети его длины.
