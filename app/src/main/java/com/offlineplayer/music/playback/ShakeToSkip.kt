@@ -147,7 +147,6 @@ object ShakeToSkip : SensorEventListener {
         }
     }
 }
-}
 
 /** Порог силы встряски в g: 0 — слабая чувствительность (нужно трясти сильно), 2 — высокая. */
 internal fun shakeThreshold(sensitivity: Int): Float = when (sensitivity) {
