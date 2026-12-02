@@ -7,6 +7,8 @@ private const val KeyRepeatMode = "repeat_mode"
 private const val KeyShuffle = "shuffle_enabled"
 private const val KeyCrossfade = "crossfade_sec"
 private const val KeyNormalize = "normalize_volume"
+private const val KeyShake = "shake_enabled"
+private const val KeyShakeSensitivity = "shake_sensitivity"
 
 class SettingsStore(context: Context) {
 
@@ -45,6 +47,20 @@ class SettingsStore(context: Context) {
 
     fun setNormalizeVolume(value: Boolean) {
         prefs.edit().putBoolean(KeyNormalize, value).apply()
+    }
+
+    /** «Встряхнуть — следующий трек». */
+    fun shakeEnabled(): Boolean = prefs.getBoolean(KeyShake, false)
+
+    fun setShakeEnabled(value: Boolean) {
+        prefs.edit().putBoolean(KeyShake, value).apply()
+    }
+
+    /** Чувствительность встряхивания: 0 — низкая, 1 — средняя, 2 — высокая. */
+    fun shakeSensitivity(): Int = prefs.getInt(KeyShakeSensitivity, 1)
+
+    fun setShakeSensitivity(value: Int) {
+        prefs.edit().putInt(KeyShakeSensitivity, value).apply()
     }
 
     /** Пропускать длинные паузы тишины в треках. */
