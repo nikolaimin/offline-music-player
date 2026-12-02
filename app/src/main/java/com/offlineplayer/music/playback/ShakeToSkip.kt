@@ -10,6 +10,9 @@ import android.os.PowerManager
 import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
+import android.os.VibratorManager
+import android.os.VibrationAttributes
+import android.media.AudioAttributes
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import com.offlineplayer.music.data.SettingsStore
@@ -105,18 +108,45 @@ object ShakeToSkip : SensorEventListener {
         return pm.isInteractive
     }
 
+    /**
+     * Короткий отклик. Сервис работает без экрана, поэтому обычная тактильная отдача кнопок
+     * недоступна; вибрация помечается как «медиа», иначе часть оболочек (в т. ч. на Infinix)
+     * её глушит. Сила максимальная: короткий слабый импульс на многих моторах не ощущается.
+     */
     private fun buzz() {
-        val vibrator = context?.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator ?: return
+        val ctx = context ?: return
+        val vibrator: Vibrator? = if (Build.VERSION.SDK_INT >= 31) {
+            (ctx.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
+        } else {
+            @Suppress("DEPRECATION")
+            ctx.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+        }
+        if (vibrator == null || !vibrator.hasVibrator()) return
         try {
-            if (Build.VERSION.SDK_INT >= 26) {
-                vibrator.vibrate(VibrationEffect.createOneShot(40, VibrationEffect.DEFAULT_AMPLITUDE))
-            } else {
-                @Suppress("DEPRECATION")
-                vibrator.vibrate(40)
+            when {
+                Build.VERSION.SDK_INT >= 33 -> vibrator.vibrate(
+                    VibrationEffect.createOneShot(70, 255),
+                    VibrationAttributes.createForUsage(VibrationAttributes.USAGE_MEDIA)
+                )
+                Build.VERSION.SDK_INT >= 26 -> {
+                    @Suppress("DEPRECATION")
+                    vibrator.vibrate(
+                        VibrationEffect.createOneShot(70, 255),
+                        AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_MEDIA)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                            .build()
+                    )
+                }
+                else -> {
+                    @Suppress("DEPRECATION")
+                    vibrator.vibrate(70)
+                }
             }
         } catch (_: Exception) {
         }
     }
+}
 }
 
 /** Порог силы встряски в g: 0 — слабая чувствительность (нужно трясти сильно), 2 — высокая. */
