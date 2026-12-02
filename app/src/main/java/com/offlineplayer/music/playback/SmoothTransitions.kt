@@ -88,22 +88,6 @@ object SmoothTransitions {
         PlayerVolume.setGain(if (store.normalizeVolume() && g != null) gainToVolume(g + PreampDb) else 1f)
     }
 
-    /** Множитель громкости 0..1 по положению в треке. */
-    internal fun fadeFactor(positionMs: Long, durationMs: Long, fadeMs: Long): Float {
-        if (fadeMs <= 0 || durationMs == C.TIME_UNSET || durationMs <= 0) return 1f
-        // На коротком треке переход не длиннее трети его длины.
-        val f = min(fadeMs, durationMs / 3).coerceAtLeast(1)
-        val fadeIn = positionMs.toFloat() / f
-        val fadeOut = (durationMs - positionMs).toFloat() / f
-        return min(fadeIn, fadeOut).coerceIn(0f, 1f)
-    }
-
-    internal fun gainToVolume(db: Float): Float = 10f.pow(db / 20f).coerceIn(0f, 1f)
-
-    /** «-7.23 dB» -> -7.23. */
-    internal fun parseGain(raw: String?): Float? =
-        raw?.trim()?.replace(',', '.')?.let { Regex("""^[+-]?\d+(\.\d+)?""").find(it)?.value?.toFloatOrNull() }
-
     @OptIn(UnstableApi::class)
     private fun replayGainOf(tracks: Tracks): Float? {
         var track: Float? = null
@@ -128,3 +112,19 @@ object SmoothTransitions {
         return track ?: album
     }
 }
+
+    /** Множитель громкости 0..1 по положению в треке. */
+internal fun fadeFactor(positionMs: Long, durationMs: Long, fadeMs: Long): Float {
+    if (fadeMs <= 0 || durationMs == C.TIME_UNSET || durationMs <= 0) return 1f
+    // На коротком треке переход не длиннее трети его длины.
+    val f = min(fadeMs, durationMs / 3).coerceAtLeast(1)
+    val fadeIn = positionMs.toFloat() / f
+    val fadeOut = (durationMs - positionMs).toFloat() / f
+    return min(fadeIn, fadeOut).coerceIn(0f, 1f)
+}
+
+internal fun gainToVolume(db: Float): Float = 10f.pow(db / 20f).coerceIn(0f, 1f)
+
+/** «-7.23 dB» -> -7.23. */
+internal fun parseGain(raw: String?): Float? =
+    raw?.trim()?.replace(',', '.')?.let { Regex("""^[+-]?\d+(\.\d+)?""").find(it)?.value?.toFloatOrNull() }

@@ -98,8 +98,6 @@ object SleepTimer {
             it.pauseAtEndOfMediaItems = false
         }
         PlayerVolume.setSleep(1f)
-        player?.let {
-        }
         _state.value = SleepTimerState()
     }
 
