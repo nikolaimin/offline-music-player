@@ -64,7 +64,16 @@ class PlaybackService : MediaSessionService() {
             .setWakeMode(C.WAKE_MODE_LOCAL)
             .build()
         exoPlayer = player
-        player.skipSilenceEnabled = SettingsStore(applicationContext).skipSilence()
+        val settingsStore = SettingsStore(applicationContext)
+        player.skipSilenceEnabled = settingsStore.skipSilence()
+        // Повтор и перемешивание помнятся между запусками.
+        player.repeatMode = settingsStore.repeatMode()
+        player.shuffleModeEnabled = settingsStore.shuffleEnabled()
+        player.addListener(object : Player.Listener {
+            override fun onRepeatModeChanged(repeatMode: Int) = settingsStore.setRepeatMode(repeatMode)
+            override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) =
+                settingsStore.setShuffleEnabled(shuffleModeEnabled)
+        })
 
         // Эквалайзер подключается к аудиосессии плеера и переподключается, если она сменится.
         EqualizerEngine.init(applicationContext)

@@ -3,6 +3,9 @@ package com.offlineplayer.music.data
 import android.content.Context
 
 /** Настройки приложения. Хранятся на телефоне в SharedPreferences, как и остальные данные. */
+private const val KeyRepeatMode = "repeat_mode"
+private const val KeyShuffle = "shuffle_enabled"
+
 class SettingsStore(context: Context) {
 
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
@@ -12,6 +15,20 @@ class SettingsStore(context: Context) {
 
     fun setResumePlayback(value: Boolean) {
         prefs.edit().putBoolean(KeyResume, value).apply()
+    }
+
+    /** Режим повтора плеера (Player.REPEAT_MODE_*): запоминается между запусками. */
+    fun repeatMode(): Int = prefs.getInt(KeyRepeatMode, 0)
+
+    fun setRepeatMode(value: Int) {
+        prefs.edit().putInt(KeyRepeatMode, value).apply()
+    }
+
+    /** Перемешивание: запоминается между запусками. */
+    fun shuffleEnabled(): Boolean = prefs.getBoolean(KeyShuffle, false)
+
+    fun setShuffleEnabled(value: Boolean) {
+        prefs.edit().putBoolean(KeyShuffle, value).apply()
     }
 
     /** Пропускать длинные паузы тишины в треках. */
