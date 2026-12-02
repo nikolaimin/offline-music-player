@@ -981,6 +981,7 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
             onResumeChange = viewModel::setResumePlayback,
             onMinDurationChange = viewModel::setMinDurationSec,
             onFolderExcluded = viewModel::setFolderExcluded,
+            onFolderTreeExcluded = viewModel::setFolderTreeExcluded,
             onClearStatistics = viewModel::clearStatistics
         )
     }

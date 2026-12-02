@@ -49,7 +49,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.offlineplayer.music.data.AppLinks
 import com.offlineplayer.music.ui.AppSettings
-import com.offlineplayer.music.ui.LibraryFolderUi
+import com.offlineplayer.music.data.FolderEntry
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.material3.TriStateCheckbox
+import com.offlineplayer.music.data.FolderGroup
 import com.offlineplayer.music.ui.components.DialogColor
 import com.offlineplayer.music.ui.components.appBackground
 import com.offlineplayer.music.ui.profile.glassSurface
@@ -69,12 +72,13 @@ private val DurationOptions = listOf(1 to "Все", 10 to "10 с", 30 to "30 с"
 @Composable
 fun SettingsScreen(
     settings: AppSettings,
-    folders: List<LibraryFolderUi>,
+    folders: List<FolderGroup>,
     versionText: String,
     onClose: () -> Unit,
     onResumeChange: (Boolean) -> Unit,
     onMinDurationChange: (Int) -> Unit,
     onFolderExcluded: (folder: String, excluded: Boolean) -> Unit,
+    onFolderTreeExcluded: (parent: String, excluded: Boolean) -> Unit,
     onClearStatistics: () -> Unit
 ) {
     val context = LocalContext.current
@@ -155,7 +159,7 @@ fun SettingsScreen(
                 ActionRow(
                     title = "Исключённые папки",
                     subtitle = "Не показывать музыку из выбранных папок",
-                    value = settings.excludedFolders.size.takeIf { it > 0 }?.toString(),
+                    value = folders.count { it.excluded || it.partlyExcluded }.takeIf { it > 0 }?.toString(),
                     onClick = { foldersOpen = true }
                 )
             }
@@ -193,6 +197,7 @@ fun SettingsScreen(
         FoldersDialog(
             folders = folders,
             onToggle = onFolderExcluded,
+            onToggleTree = onFolderTreeExcluded,
             onDismiss = { foldersOpen = false }
         )
     }
@@ -341,13 +346,18 @@ private fun OptionChip(text: String, selected: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** Список папок с музыкой: отмеченные не показываются в библиотеке. Изменения применяются сразу. */
+/**
+ * Список папок с музыкой: отмеченные не показываются в библиотеке. Подпапки одного родителя
+ * (например, недельные папки голосовых WhatsApp) свёрнуты в одну строку. Изменения применяются сразу.
+ */
 @Composable
 private fun FoldersDialog(
-    folders: List<LibraryFolderUi>,
+    folders: List<FolderGroup>,
     onToggle: (folder: String, excluded: Boolean) -> Unit,
+    onToggleTree: (parent: String, excluded: Boolean) -> Unit,
     onDismiss: () -> Unit
 ) {
+    var expanded by remember { mutableStateOf(setOf<String>()) }
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = DialogColor,
@@ -356,36 +366,51 @@ private fun FoldersDialog(
             if (folders.isEmpty()) {
                 Text("Папки с музыкой пока не найдены.", color = SecondaryText)
             } else {
-                LazyColumn(modifier = Modifier.heightIn(max = 360.dp)) {
-                    items(folders, key = { it.folder }) { item ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onToggle(item.folder, !item.excluded) },
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Checkbox(
-                                checked = item.excluded,
-                                onCheckedChange = { onToggle(item.folder, it) },
-                                colors = CheckboxDefaults.colors(
-                                    checkedColor = Accent,
-                                    uncheckedColor = SecondaryText,
-                                    checkmarkColor = Background
+                LazyColumn(modifier = Modifier.heightIn(max = 400.dp)) {
+                    folders.forEach { group ->
+                        val parent = group.parent
+                        if (parent == null) {
+                            val entry = group.entries.first()
+                            item(key = group.key) {
+                                FolderRow(
+                                    title = entry.folder.ifEmpty { "Память телефона (корень)" },
+                                    subtitle = "треков: ${entry.trackCount}",
+                                    state = if (entry.excluded) ToggleableState.On else ToggleableState.Off,
+                                    onClick = { onToggle(entry.folder, !entry.excluded) }
                                 )
-                            )
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = item.folder.ifEmpty { "Память телефона (корень)" },
-                                    color = Color.White,
-                                    fontSize = 14.sp,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
+                            }
+                        } else {
+                            val open = group.key in expanded
+                            item(key = group.key) {
+                                FolderRow(
+                                    title = parent.trimEnd('/').substringAfterLast('/'),
+                                    subtitle = "папок: ${group.entries.size} · треков: ${group.trackCount}",
+                                    path = parent,
+                                    state = when {
+                                        group.excluded -> ToggleableState.On
+                                        group.partlyExcluded -> ToggleableState.Indeterminate
+                                        else -> ToggleableState.Off
+                                    },
+                                    onClick = { onToggleTree(parent, !group.excluded) },
+                                    expandable = group.entries.isNotEmpty(),
+                                    expanded = open,
+                                    onExpand = {
+                                        expanded = if (open) expanded - group.key else expanded + group.key
+                                    }
                                 )
-                                Text(
-                                    text = "треков: ${item.trackCount}",
-                                    color = SecondaryText,
-                                    fontSize = 12.sp
-                                )
+                            }
+                            if (open) {
+                                items(group.entries, key = { "${group.key}/${it.folder}" }) { entry ->
+                                    FolderRow(
+                                        title = entry.folder.removePrefix(parent).trimEnd('/'),
+                                        subtitle = "треков: ${entry.trackCount}",
+                                        state = if (entry.excluded) ToggleableState.On else ToggleableState.Off,
+                                        // Пока исключена вся группа, отдельные подпапки не меняются.
+                                        enabled = !group.treeExcluded,
+                                        indent = true,
+                                        onClick = { onToggle(entry.folder, !entry.excluded) }
+                                    )
+                                }
                             }
                         }
                     }
@@ -396,4 +421,68 @@ private fun FoldersDialog(
             TextButton(onClick = onDismiss) { Text("Готово", color = Accent) }
         }
     )
+}
+
+@Composable
+private fun FolderRow(
+    title: String,
+    subtitle: String,
+    state: ToggleableState,
+    onClick: () -> Unit,
+    path: String? = null,
+    enabled: Boolean = true,
+    indent: Boolean = false,
+    expandable: Boolean = false,
+    expanded: Boolean = false,
+    onExpand: () -> Unit = {}
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = if (indent) 24.dp else 0.dp)
+            .clickable(enabled = enabled, onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        TriStateCheckbox(
+            state = state,
+            onClick = if (enabled) onClick else null,
+            enabled = enabled,
+            colors = CheckboxDefaults.colors(
+                checkedColor = Accent,
+                uncheckedColor = SecondaryText,
+                checkmarkColor = Background,
+                disabledCheckedColor = Accent.copy(alpha = 0.4f)
+            )
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                color = Color.White,
+                fontSize = 14.sp,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (path != null) {
+                Text(
+                    text = path,
+                    color = SecondaryText.copy(alpha = 0.7f),
+                    fontSize = 11.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Text(text = subtitle, color = SecondaryText, fontSize = 12.sp)
+        }
+        if (expandable) {
+            Text(
+                text = if (expanded) "⌃" else "⌄",
+                color = SecondaryText,
+                fontSize = 20.sp,
+                modifier = Modifier
+                    .clip(BlockShape)
+                    .clickable(onClick = onExpand)
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
+            )
+        }
+    }
 }
