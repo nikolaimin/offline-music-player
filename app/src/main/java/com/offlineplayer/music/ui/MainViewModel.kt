@@ -173,7 +173,9 @@ data class AppSettings(
     val minDurationSec: Int = SettingsStore.DefaultMinDurationSec,
     val excludedFolders: Set<String> = emptySet(),
     val crossfadeSec: Int = 0,
-    val normalizeVolume: Boolean = false
+    val normalizeVolume: Boolean = false,
+    val shakeEnabled: Boolean = false,
+    val shakeSensitivity: Int = 1
 )
 
 /** Папка с музыкой в списке исключений: сколько в ней треков и исключена ли она. */
@@ -218,14 +220,34 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val excludedFolders = MutableStateFlow(settingsStore.excludedFolders())
     private val crossfadeSec = MutableStateFlow(settingsStore.crossfadeSec())
     private val normalizeVolume = MutableStateFlow(settingsStore.normalizeVolume())
+    private val shake = MutableStateFlow(settingsStore.shakeEnabled() to settingsStore.shakeSensitivity())
+
+    // combine принимает не больше пяти потоков, поэтому звук и встряхивание собраны парами.
+    private val soundSettings = combine(crossfadeSec, normalizeVolume, shake) { fade, normalize, sh ->
+        Triple(fade, normalize, sh)
+    }
 
     val settings: StateFlow<AppSettings> =
-        combine(resumeEnabled, minDurationSec, excludedFolders, crossfadeSec, normalizeVolume) { resume, minSec, excluded, fade, normalize ->
-            AppSettings(resume, minSec, excluded, fade, normalize)
+        combine(resumeEnabled, minDurationSec, excludedFolders, soundSettings) { resume, minSec, excluded, sound ->
+            AppSettings(resume, minSec, excluded, sound.first, sound.second, sound.third.first, sound.third.second)
         }.stateIn(
             viewModelScope, SharingStarted.Eagerly,
-            AppSettings(resumeEnabled.value, minDurationSec.value, excludedFolders.value, crossfadeSec.value, normalizeVolume.value)
+            AppSettings(
+                resumeEnabled.value, minDurationSec.value, excludedFolders.value, crossfadeSec.value,
+                normalizeVolume.value, shake.value.first, shake.value.second
+            )
         )
+
+    fun setShakeEnabled(enabled: Boolean) {
+        settingsStore.setShakeEnabled(enabled)
+        shake.value = enabled to shake.value.second
+        com.offlineplayer.music.playback.ShakeToSkip.refresh()
+    }
+
+    fun setShakeSensitivity(level: Int) {
+        settingsStore.setShakeSensitivity(level)
+        shake.value = shake.value.first to level
+    }
 
     /** Плавные переходы между треками; сервис читает настройку сам, здесь — только сохранение. */
     fun setCrossfadeSec(seconds: Int) {

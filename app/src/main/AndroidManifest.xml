@@ -4,6 +4,9 @@
     <!-- Поиск текстов песен (только по запросу при открытии текста) -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Короткий отклик вибрацией при переключении трека встряхиванием -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
 
     <uses-permission

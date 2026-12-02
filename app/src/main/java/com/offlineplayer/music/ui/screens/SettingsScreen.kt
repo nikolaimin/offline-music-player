@@ -79,6 +79,8 @@ fun SettingsScreen(
     onMinDurationChange: (Int) -> Unit,
     onCrossfadeChange: (Int) -> Unit,
     onNormalizeChange: (Boolean) -> Unit,
+    onShakeChange: (Boolean) -> Unit,
+    onShakeSensitivityChange: (Int) -> Unit,
     onFolderExcluded: (folder: String, excluded: Boolean) -> Unit,
     onFolderTreeExcluded: (parent: String, excluded: Boolean) -> Unit,
     onClearStatistics: () -> Unit
@@ -162,6 +164,31 @@ fun SettingsScreen(
                     checked = settings.normalizeVolume,
                     onChange = onNormalizeChange
                 )
+            }
+            SettingsCard {
+                Column {
+                    SwitchRow(
+                        title = "Встряхнуть — следующий трек",
+                        subtitle = "Встряхните телефон два раза подряд, когда экран включён",
+                        checked = settings.shakeEnabled,
+                        onChange = onShakeChange
+                    )
+                    if (settings.shakeEnabled) {
+                        Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
+                            Text("Чувствительность", color = SecondaryText, fontSize = 13.sp)
+                            Spacer(modifier = Modifier.height(8.dp))
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                listOf(0 to "Низкая", 1 to "Средняя", 2 to "Высокая").forEach { (level, label) ->
+                                    OptionChip(
+                                        text = label,
+                                        selected = settings.shakeSensitivity == level,
+                                        onClick = { onShakeSensitivityChange(level) }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
             }
 
             SectionLabel("БИБЛИОТЕКА")
