@@ -71,6 +71,9 @@ import com.offlineplayer.music.ui.components.LyricsIcon
 import com.offlineplayer.music.ui.components.LyricsPanel
 import com.offlineplayer.music.ui.components.WaveformSeekBar
 import com.offlineplayer.music.ui.components.LineRepeatIcon
+import com.offlineplayer.music.ui.components.LineHeartIcon
+import com.offlineplayer.music.ui.components.LineQueueIcon
+import com.offlineplayer.music.ui.components.LineChevronDownIcon
 import com.offlineplayer.music.ui.components.LineShuffleIcon
 import com.offlineplayer.music.ui.components.scrollingText
 import com.offlineplayer.music.data.EmbeddedLyrics
@@ -153,7 +156,7 @@ fun NowPlayingScreen(
                 .padding(vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            RoundButton(text = "⌄", size = 44.dp, textSize = 26, onClick = onClose)
+            IconRoundButton(size = 44.dp, onClick = onClose) { LineChevronDownIcon(color = Color.White, size = 26.dp) }
             Text(
                 text = "СЕЙЧАС ИГРАЕТ",
                 color = Accent,
@@ -173,16 +176,15 @@ fun NowPlayingScreen(
             ) {
                 LyricsIcon(color = if (showLyrics) Accent else Color.White)
             }
-            RoundButton(
-                text = "☰",
+            IconRoundButton(
                 size = 44.dp,
-                textSize = 20,
-                tint = if (showQueue) Accent else Color.White,
                 onClick = {
                     showQueue = !showQueue
                     if (showQueue) showLyrics = false
                 }
-            )
+            ) {
+                LineQueueIcon(color = if (showQueue) Accent else Color.White, size = 24.dp)
+            }
         }
 
         // Центр: обложка или очередь; смена плавная (появление с лёгким подъёмом).
@@ -341,13 +343,9 @@ fun NowPlayingScreen(
             }
 
             // Добавить текущий трек в избранное или убрать из него.
-            RoundButton(
-                text = "♥",
-                size = 48.dp,
-                textSize = 26,
-                tint = if (isFavorite) Accent else SecondaryText,
-                onClick = onToggleFavorite
-            )
+            IconRoundButton(size = 48.dp, onClick = onToggleFavorite) {
+                LineHeartIcon(color = if (isFavorite) Accent else SecondaryText, size = 26.dp, filled = isFavorite)
+            }
         }
 
         Spacer(modifier = Modifier.height(12.dp))

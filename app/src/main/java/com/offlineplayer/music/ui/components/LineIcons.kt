@@ -180,3 +180,90 @@ fun LineRepeatIcon(
         path(color, s) { moveTo(22f * k, 22f * k); lineTo(26f * k, 19.5f * k); lineTo(26f * k, 31f * k) }
     }
 }
+
+/** Играть следующим: треугольник «играть» и две черты. */
+@Composable
+fun LinePlayNextIcon(modifier: Modifier = Modifier, color: Color = LocalContentColor.current, size: Dp = 24.dp) =
+    LineIcon(modifier, size) { k, s ->
+        path(color, s) { moveTo(8f * k, 12f * k); lineTo(26f * k, 25f * k); lineTo(8f * k, 38f * k); close() }
+        line(color, s, k, 33f, 12f, 33f, 38f)
+        line(color, s, k, 42f, 12f, 42f, 38f)
+    }
+
+/** Добавить в очередь: список и плюс. */
+@Composable
+fun LineQueueAddIcon(modifier: Modifier = Modifier, color: Color = LocalContentColor.current, size: Dp = 24.dp) =
+    LineIcon(modifier, size) { k, s ->
+        line(color, s, k, 6f, 13f, 32f, 13f)
+        line(color, s, k, 6f, 25f, 32f, 25f)
+        line(color, s, k, 6f, 37f, 24f, 37f)
+        line(color, s, k, 38f, 30f, 38f, 44f)
+        line(color, s, k, 31f, 37f, 45f, 37f)
+    }
+
+/** Нота с плюсом (добавить в плейлист) или с минусом ([remove] — убрать из плейлиста). */
+@Composable
+fun LinePlaylistIcon(
+    modifier: Modifier = Modifier,
+    color: Color = LocalContentColor.current,
+    size: Dp = 24.dp,
+    remove: Boolean = false
+) = LineIcon(modifier, size) { k, s ->
+    path(color, s) {
+        moveTo(20f * k, 36f * k); lineTo(20f * k, 9f * k); lineTo(34f * k, 6f * k)
+        lineTo(34f * k, 12f * k); lineTo(20f * k, 15f * k)
+    }
+    drawCircle(color, 6f * k, Offset(14f * k, 36f * k), style = s)
+    line(color, s, k, 30f, 36f, 46f, 36f)
+    if (!remove) line(color, s, k, 38f, 28f, 38f, 44f)
+}
+
+/** Выбрать несколько: квадрат с галочкой. */
+@Composable
+fun LineSelectIcon(modifier: Modifier = Modifier, color: Color = LocalContentColor.current, size: Dp = 24.dp) =
+    LineIcon(modifier, size) { k, s ->
+        path(color, s) {
+            moveTo(29f * k, 8f * k); lineTo(5f * k, 8f * k); lineTo(5f * k, 44f * k)
+            lineTo(41f * k, 44f * k); lineTo(41f * k, 24f * k)
+        }
+        path(color, s) { moveTo(14f * k, 24f * k); lineTo(22f * k, 32f * k); lineTo(44f * k, 8f * k) }
+    }
+
+/** Свернуть плеер: галочка вниз. */
+@Composable
+fun LineChevronDownIcon(modifier: Modifier = Modifier, color: Color = LocalContentColor.current, size: Dp = 24.dp) =
+    LineIcon(modifier, size) { k, s ->
+        path(color, s) { moveTo(10f * k, 18f * k); lineTo(25f * k, 33f * k); lineTo(40f * k, 18f * k) }
+    }
+
+/** Очередь воспроизведения: список и треугольник «играть». */
+@Composable
+fun LineQueueIcon(modifier: Modifier = Modifier, color: Color = LocalContentColor.current, size: Dp = 24.dp) =
+    LineIcon(modifier, size) { k, s ->
+        line(color, s, k, 6f, 12f, 38f, 12f)
+        line(color, s, k, 6f, 22f, 38f, 22f)
+        line(color, s, k, 6f, 32f, 24f, 32f)
+        path(color, s) { moveTo(31f * k, 30f * k); lineTo(44f * k, 37f * k); lineTo(31f * k, 44f * k); close() }
+    }
+
+/** Сердце: контур, а для трека в избранном ([filled]) — залитое. */
+@Composable
+fun LineHeartIcon(
+    modifier: Modifier = Modifier,
+    color: Color = LocalContentColor.current,
+    size: Dp = 24.dp,
+    filled: Boolean = false
+) = LineIcon(modifier, size) { k, s ->
+    val heart = Path().apply {
+        moveTo(25f * k, 42f * k)
+        cubicTo(10f * k, 31f * k, 5f * k, 24f * k, 5f * k, 17f * k)
+        cubicTo(5f * k, 11f * k, 10f * k, 7f * k, 15.5f * k, 7f * k)
+        cubicTo(19.5f * k, 7f * k, 23f * k, 9.5f * k, 25f * k, 13f * k)
+        cubicTo(27f * k, 9.5f * k, 30.5f * k, 7f * k, 34.5f * k, 7f * k)
+        cubicTo(40f * k, 7f * k, 45f * k, 11f * k, 45f * k, 17f * k)
+        cubicTo(45f * k, 24f * k, 40f * k, 31f * k, 25f * k, 42f * k)
+        close()
+    }
+    if (filled) drawPath(heart, color)
+    drawPath(heart, color, style = s)
+}
