@@ -70,6 +70,8 @@ import com.offlineplayer.music.ui.components.appBackground
 import com.offlineplayer.music.ui.components.LyricsIcon
 import com.offlineplayer.music.ui.components.LyricsPanel
 import com.offlineplayer.music.ui.components.WaveformSeekBar
+import com.offlineplayer.music.ui.components.LineRepeatIcon
+import com.offlineplayer.music.ui.components.LineShuffleIcon
 import com.offlineplayer.music.ui.components.scrollingText
 import com.offlineplayer.music.data.EmbeddedLyrics
 import com.offlineplayer.music.data.LyricsData
@@ -414,13 +416,9 @@ fun NowPlayingScreen(
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            RoundButton(
-                text = "⇄",
-                size = 48.dp,
-                textSize = 22,
-                tint = if (state.shuffle) Accent else SecondaryText,
-                onClick = onToggleShuffle
-            )
+            IconRoundButton(size = 48.dp, onClick = onToggleShuffle) {
+                LineShuffleIcon(color = if (state.shuffle) Accent else SecondaryText, size = 26.dp)
+            }
             IconRoundButton(size = 52.dp, onClick = onPrevious) { RewindIcon(size = 28.dp) }
 
             Box(
@@ -435,13 +433,13 @@ fun NowPlayingScreen(
             }
 
             IconRoundButton(size = 52.dp, onClick = onNext) { FastForwardIcon(size = 28.dp) }
-            RoundButton(
-                text = if (state.repeatMode == Player.REPEAT_MODE_ONE) "↻1" else "↻",
-                size = 48.dp,
-                textSize = 22,
-                tint = if (state.repeatMode == Player.REPEAT_MODE_OFF) SecondaryText else Accent,
-                onClick = onCycleRepeat
-            )
+            IconRoundButton(size = 48.dp, onClick = onCycleRepeat) {
+                LineRepeatIcon(
+                    color = if (state.repeatMode == Player.REPEAT_MODE_OFF) SecondaryText else Accent,
+                    size = 26.dp,
+                    one = state.repeatMode == Player.REPEAT_MODE_ONE
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(24.dp))
