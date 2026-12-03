@@ -69,31 +69,5 @@ fun TrashIcon(
     color: Color = LocalContentColor.current,
     size: Dp = 24.dp
 ) {
-    Canvas(modifier = modifier.size(size)) {
-        val w = this.size.width
-        val stroke = Stroke(width = w * 0.075f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-
-        // Крышка и ручка.
-        drawLine(color, Offset(w * 0.16f, w * 0.27f), Offset(w * 0.84f, w * 0.27f), w * 0.075f, StrokeCap.Round)
-        val handle = Path().apply {
-            moveTo(w * 0.39f, w * 0.27f)
-            lineTo(w * 0.39f, w * 0.16f)
-            lineTo(w * 0.61f, w * 0.16f)
-            lineTo(w * 0.61f, w * 0.27f)
-        }
-        drawPath(handle, color, style = stroke)
-        // Корпус.
-        val body = Path().apply {
-            moveTo(w * 0.25f, w * 0.27f)
-            lineTo(w * 0.29f, w * 0.8f)
-            quadraticTo(w * 0.3f, w * 0.86f, w * 0.36f, w * 0.86f)
-            lineTo(w * 0.64f, w * 0.86f)
-            quadraticTo(w * 0.7f, w * 0.86f, w * 0.71f, w * 0.8f)
-            lineTo(w * 0.75f, w * 0.27f)
-        }
-        drawPath(body, color, style = stroke)
-        // Полоски внутри.
-        drawLine(color, Offset(w * 0.42f, w * 0.43f), Offset(w * 0.42f, w * 0.68f), w * 0.075f, StrokeCap.Round)
-        drawLine(color, Offset(w * 0.58f, w * 0.43f), Offset(w * 0.58f, w * 0.68f), w * 0.075f, StrokeCap.Round)
-    }
+    LineTrashIcon(modifier = modifier, color = color, size = size)
 }

@@ -39,25 +39,7 @@ fun SettingsIcon(
     color: Color = LocalContentColor.current,
     size: Dp = 24.dp
 ) {
-    Canvas(modifier = modifier.size(size)) {
-        val k = this.size.width / 24f
-        val center = Offset(12f * k, 12f * k)
-        drawCircle(color, radius = 5.6f * k, center = center, style = Stroke(width = 2f * k))
-        drawCircle(color, radius = 2f * k, center = center, style = Stroke(width = 2f * k))
-        // Восемь зубцов вокруг кольца.
-        for (i in 0 until 8) {
-            val angle = Math.toRadians(i * 45.0)
-            val dx = cos(angle).toFloat()
-            val dy = sin(angle).toFloat()
-            drawLine(
-                color,
-                Offset(center.x + dx * 7.8f * k, center.y + dy * 7.8f * k),
-                Offset(center.x + dx * 9.8f * k, center.y + dy * 9.8f * k),
-                2f * k,
-                StrokeCap.Round
-            )
-        }
-    }
+    LineGearIcon(modifier = modifier, color = color, size = size)
 }
 
 /** О приложении: буква «i» в круге. */
@@ -82,22 +64,7 @@ fun PencilIcon(
     color: Color = LocalContentColor.current,
     size: Dp = 24.dp
 ) {
-    Canvas(modifier = modifier.size(size)) {
-        val k = this.size.width / 24f
-        val body = androidx.compose.ui.graphics.Path().apply {
-            moveTo(4f * k, 20f * k)
-            lineTo(4.8f * k, 15.6f * k)
-            lineTo(15.6f * k, 4.8f * k)
-            lineTo(19.2f * k, 8.4f * k)
-            lineTo(8.4f * k, 19.2f * k)
-            close()
-        }
-        drawPath(
-            body, color,
-            style = Stroke(width = 2f * k, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
-        )
-        drawLine(color, Offset(13.4f * k, 7f * k), Offset(17f * k, 10.6f * k), 2f * k, StrokeCap.Round)
-    }
+    LineEditIcon(modifier = modifier, color = color, size = size)
 }
 
 /** Итоги года: четырёхлучевая звезда-искра и маленькая искра рядом. */

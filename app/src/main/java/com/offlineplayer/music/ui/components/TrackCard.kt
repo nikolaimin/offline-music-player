@@ -254,12 +254,12 @@ fun TrackCard(
                     }
                 }
                 if (onEdit != null) {
-                    TrackMenuItem(text = "Изменить", icon = "✎") {
+                    TrackMenuItem(text = "Изменить", drawIcon = { LineEditIcon(color = it, size = 20.dp) }) {
                         menuOpen = false
                         onEdit()
                     }
                 }
-                TrackMenuItem(text = "Поделиться", icon = "↗") {
+                TrackMenuItem(text = "Поделиться", drawIcon = { LineShareIcon(color = it, size = 20.dp) }) {
                     menuOpen = false
                     shareTrack(shareContext, trackId, title)
                 }
@@ -268,7 +268,7 @@ fun TrackCard(
                     TrackSelection.start(trackId)
                 }
                 if (onDelete != null) {
-                    TrackMenuItem(text = "Удалить с телефона", icon = "✖", color = DangerColor) {
+                    TrackMenuItem(text = "Удалить с телефона", color = DangerColor, drawIcon = { LineTrashIcon(color = it, size = 20.dp) }) {
                         menuOpen = false
                         onDelete()
                     }
@@ -281,14 +281,17 @@ fun TrackCard(
 @Composable
 private fun TrackMenuItem(
     text: String,
-    icon: String,
+    icon: String = "",
     color: Color = Color.White,
+    drawIcon: (@Composable (Color) -> Unit)? = null,
     onClick: () -> Unit
 ) {
+    val iconColor = if (color == Color.White) SecondaryText else color
     DropdownMenuItem(
         text = { Text(text = text, color = color) },
         leadingIcon = {
-            Text(text = icon, color = if (color == Color.White) SecondaryText else color, fontSize = 18.sp)
+            if (drawIcon != null) drawIcon(iconColor)
+            else Text(text = icon, color = iconColor, fontSize = 18.sp)
         },
         onClick = onClick
     )

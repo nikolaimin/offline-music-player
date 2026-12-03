@@ -13,22 +13,12 @@ import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/** Значок режима сна: полумесяц. */
+/** Значок режима сна: часы (общий тонкий стиль). */
 @Composable
 fun SleepIcon(
     modifier: Modifier = Modifier,
     color: Color = LocalContentColor.current,
     size: Dp = 24.dp
 ) {
-    Canvas(modifier = modifier.size(size)) {
-        val w = this.size.width
-        val moon = Path().apply {
-            addOval(Rect(Offset(w * 0.46f, w * 0.54f), w * 0.32f))
-        }
-        val bite = Path().apply {
-            addOval(Rect(Offset(w * 0.64f, w * 0.38f), w * 0.28f))
-        }
-        val crescent = Path.combine(PathOperation.Difference, moon, bite)
-        drawPath(crescent, color)
-    }
+    LineClockIcon(modifier = modifier, color = color, size = size)
 }

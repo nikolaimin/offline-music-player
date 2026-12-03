@@ -96,21 +96,5 @@ fun SearchIcon(
     color: Color,
     size: Dp = 24.dp
 ) {
-    Canvas(modifier = modifier.size(size)) {
-        val w = this.size.width
-        val stroke = w * 0.09f
-        drawCircle(
-            color = color,
-            radius = w * 0.28f,
-            center = Offset(w * 0.43f, w * 0.43f),
-            style = Stroke(width = stroke)
-        )
-        drawLine(
-            color = color,
-            start = Offset(w * 0.64f, w * 0.64f),
-            end = Offset(w * 0.86f, w * 0.86f),
-            strokeWidth = stroke,
-            cap = StrokeCap.Round
-        )
-    }
+    LineSearchIcon(modifier = modifier, color = color, size = size)
 }
