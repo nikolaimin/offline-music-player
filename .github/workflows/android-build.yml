@@ -9,6 +9,9 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # Право записи нужно только для публикации APK в раздел Releases.
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout repository
@@ -70,3 +73,22 @@ jobs:
         with:
           name: planix-release
           path: app/build/outputs/apk/release/app-release.apk
+
+      # Постоянная ссылка для телефона: каждая сборка main заменяет релиз «latest».
+      # Скачать: https://github.com/<владелец>/<репозиторий>/releases/latest
+      - name: Publish APK to Releases
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/Planix.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/Planix-debug.apk"
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest "$RUNNER_TEMP/Planix.apk" "$RUNNER_TEMP/Planix-debug.apk" \
+            --target "$GITHUB_SHA" \
+            --latest \
+            --title "Planix — последняя сборка" \
+            --notes "Сборка №${GITHUB_RUN_NUMBER} из main (${GITHUB_SHA::7}), $(date -u '+%d.%m.%Y %H:%M') UTC.
+
+          **Planix.apk** — основная версия, ставьте её.
+          Planix-debug.apk — отладочная, для проверки ошибок."
