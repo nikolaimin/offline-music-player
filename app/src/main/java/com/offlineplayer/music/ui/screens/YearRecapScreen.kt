@@ -63,6 +63,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Locale
+import com.offlineplayer.music.data.DayPart
+import com.offlineplayer.music.R
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 
 private val Muted = Color.White.copy(alpha = 0.66f)
 
@@ -96,16 +100,16 @@ fun YearRecapScreen(
     ) {
         when {
             r == null -> Text(
-                "Считаем ваш год…",
+                stringResource(R.string.recap_counting),
                 color = Muted,
                 fontFamily = SecondaryFont,
                 modifier = Modifier.align(Alignment.Center)
             )
             r.isEmpty -> Slide(0) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Big("Итоги ${r.year}", 34)
+                    Big(stringResource(R.string.recap_title, r.year), 34)
                     Spacer(modifier = Modifier.height(16.dp))
-                    Body("Пока прослушиваний мало.\nСлушайте музыку — и здесь появится ваш год в цифрах.")
+                    Body(stringResource(R.string.recap_empty))
                 }
             }
             else -> RecapPager(r)
@@ -133,7 +137,7 @@ private fun RecapPager(r: YearRecap) {
         add { IntroSlide(r) }
         add { TimeSlide(r) }
         if (r.topTracks.isNotEmpty()) add { TopTrackSlide(r.topTracks.first()) }
-        if (r.topTracks.size > 1) add { TopListSlide("Ваши топ-${r.topTracks.size} треков", r.topTracks) }
+        if (r.topTracks.size > 1) add { TopListSlide(stringResource(R.string.recap_top_n, r.topTracks.size), r.topTracks) }
         if (r.topArtists.isNotEmpty()) add { TopArtistSlide(r) }
         add { HabitsSlide(r) }
         add { SummarySlide(r) }
@@ -193,27 +197,27 @@ private fun IntroSlide(r: YearRecap) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Small("PLANIX")
         Spacer(modifier = Modifier.height(12.dp))
-        Big("Ваш ${r.year}\nв музыке", 40)
+        Big(stringResource(R.string.recap_intro, r.year), 40)
         Spacer(modifier = Modifier.height(20.dp))
-        Body("Листайте, чтобы посмотреть итоги →")
+        Body(stringResource(R.string.recap_swipe))
     }
 }
 
 @Composable
 private fun TimeSlide(r: YearRecap) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Small("ВЫ СЛУШАЛИ МУЗЫКУ")
+        Small(stringResource(R.string.recap_you_listened))
         Spacer(modifier = Modifier.height(12.dp))
         Big(formatNumber(r.minutes), 64, Accent)
-        Body(plural(r.minutes, "минуту", "минуты", "минут"))
+        Body(pluralStringResource(R.plurals.recap_minutes_acc, r.minutes.toInt()))
         if (r.minutes >= 120) {
             Spacer(modifier = Modifier.height(6.dp))
-            Body("это примерно ${formatNumber(r.minutes / 60)} ${plural(r.minutes / 60, "час", "часа", "часов")}")
+            Body(pluralStringResource(R.plurals.recap_about_hours, (r.minutes / 60).toInt(), formatNumber(r.minutes / 60)))
         }
         Spacer(modifier = Modifier.height(28.dp))
         Body(
-            "${formatNumber(r.totalPlays.toLong())} ${plural(r.totalPlays.toLong(), "прослушивание", "прослушивания", "прослушиваний")}" +
-                if (r.activeDays > 0) "\n${r.activeDays} ${plural(r.activeDays.toLong(), "день", "дня", "дней")} с музыкой" else ""
+            pluralStringResource(R.plurals.recap_plays, r.totalPlays, formatNumber(r.totalPlays.toLong())) +
+                if (r.activeDays > 0) "\n" + pluralStringResource(R.plurals.recap_days, r.activeDays, r.activeDays) else ""
         )
     }
 }
@@ -221,7 +225,7 @@ private fun TimeSlide(r: YearRecap) {
 @Composable
 private fun TopTrackSlide(item: RecapItem) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Small("ТРЕК ГОДА")
+        Small(stringResource(R.string.recap_track_of_year))
         Spacer(modifier = Modifier.height(18.dp))
         Artwork(
             trackId = item.coverTrackId,
@@ -233,9 +237,9 @@ private fun TopTrackSlide(item: RecapItem) {
         Spacer(modifier = Modifier.height(20.dp))
         Big(item.title, 26)
         Spacer(modifier = Modifier.height(4.dp))
-        Body(item.subtitle)
+        Body(item.subtitle.ifEmpty { stringResource(R.string.unknown_artist) })
         Spacer(modifier = Modifier.height(14.dp))
-        Body("${item.plays} ${plural(item.plays.toLong(), "раз", "раза", "раз")}", Accent)
+        Body(pluralStringResource(R.plurals.times, item.plays, item.plays), Accent)
     }
 }
 
@@ -280,7 +284,7 @@ private fun TopRow(place: Int, item: RecapItem) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            val sub = listOf(item.subtitle, "${item.plays} ${plural(item.plays.toLong(), "раз", "раза", "раз")}")
+            val sub = listOf(item.subtitle, pluralStringResource(R.plurals.times, item.plays, item.plays))
                 .filter { it.isNotBlank() }.joinToString(" · ")
             Text(sub, color = Muted, fontFamily = SecondaryFont, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
@@ -291,7 +295,7 @@ private fun TopRow(place: Int, item: RecapItem) {
 private fun TopArtistSlide(r: YearRecap) {
     val top = r.topArtists.first()
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-        Small("ИСПОЛНИТЕЛЬ ГОДА")
+        Small(stringResource(R.string.recap_artist_of_year))
         Spacer(modifier = Modifier.height(18.dp))
         Artwork(
             trackId = top.coverTrackId,
@@ -301,16 +305,16 @@ private fun TopArtistSlide(r: YearRecap) {
             placeholderSize = 56.sp
         )
         Spacer(modifier = Modifier.height(16.dp))
-        Big(top.title, 28)
+        Big(top.title.ifEmpty { stringResource(R.string.unknown_artist) }, 28)
         Spacer(modifier = Modifier.height(4.dp))
-        Body("${top.plays} ${plural(top.plays.toLong(), "прослушивание", "прослушивания", "прослушиваний")}", Accent)
+        Body(pluralStringResource(R.plurals.recap_plays, top.plays, formatNumber(top.plays.toLong())), Accent)
         if (r.topArtists.size > 1) {
             Spacer(modifier = Modifier.height(24.dp))
             Column(modifier = Modifier.fillMaxWidth()) {
                 r.topArtists.drop(1).forEachIndexed { i, item ->
                     Row {
                         Text("${i + 2}", color = Muted, fontFamily = TrackTitleFont, fontSize = 16.sp, modifier = Modifier.width(30.dp))
-                        Text(item.title, color = Color.White, fontFamily = TrackTitleFont, fontSize = 16.sp,
+                        Text(item.title.ifEmpty { stringResource(R.string.unknown_artist) }, color = Color.White, fontFamily = TrackTitleFont, fontSize = 16.sp,
                             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                         Text("${item.plays}", color = Muted, fontFamily = SecondaryFont, fontSize = 14.sp)
                     }
@@ -325,7 +329,7 @@ private fun TopArtistSlide(r: YearRecap) {
 private fun HabitsSlide(r: YearRecap) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         r.topAlbum?.let { album ->
-            Small("АЛЬБОМ ГОДА")
+            Small(stringResource(R.string.recap_album_of_year))
             Spacer(modifier = Modifier.height(14.dp))
             Artwork(
                 trackId = album.coverTrackId,
@@ -336,18 +340,24 @@ private fun HabitsSlide(r: YearRecap) {
             )
             Spacer(modifier = Modifier.height(12.dp))
             Big(album.title, 22)
-            Body(album.subtitle)
+            Body(album.subtitle.ifEmpty { stringResource(R.string.unknown_artist) })
             Spacer(modifier = Modifier.height(32.dp))
         }
         r.favoriteTime?.let {
-            Small("ЧАЩЕ ВСЕГО ВЫ СЛУШАЛИ")
+            Small(stringResource(R.string.recap_most_often))
             Spacer(modifier = Modifier.height(6.dp))
-            Big(it, 34, Accent)
+            val part = when (it) {
+                DayPart.Night -> R.string.recap_night
+                DayPart.Morning -> R.string.recap_morning
+                DayPart.Afternoon -> R.string.recap_afternoon
+                DayPart.Evening -> R.string.recap_evening
+            }
+            Big(stringResource(part), 34, Accent)
             Spacer(modifier = Modifier.height(28.dp))
         }
         Body(
-            "${formatNumber(r.uniqueTracks.toLong())} ${plural(r.uniqueTracks.toLong(), "разный трек", "разных трека", "разных треков")}\n" +
-                "${r.uniqueArtists} ${plural(r.uniqueArtists.toLong(), "исполнитель", "исполнителя", "исполнителей")}"
+            pluralStringResource(R.plurals.recap_unique_tracks, r.uniqueTracks, formatNumber(r.uniqueTracks.toLong())) + "\n" +
+                pluralStringResource(R.plurals.artists_n, r.uniqueArtists, r.uniqueArtists)
         )
     }
 }
@@ -373,7 +383,7 @@ private fun SummarySlide(r: YearRecap) {
         }
         Spacer(modifier = Modifier.height(24.dp))
         Text(
-            text = if (sharing) "Готовим картинку…" else "Поделиться",
+            text = if (sharing) stringResource(R.string.recap_preparing) else stringResource(R.string.share),
             color = Color(0xFF1B1230),
             fontFamily = SecondaryFont,
             fontWeight = FontWeight.SemiBold,
@@ -388,7 +398,7 @@ private fun SummarySlide(r: YearRecap) {
                             val bitmap = layer.toImageBitmap().asAndroidBitmap()
                             shareImage(context, bitmap, r.year)
                         } catch (e: Exception) {
-                            Toast.makeText(context, "Не удалось подготовить картинку", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, context.getString(R.string.recap_image_failed), Toast.LENGTH_SHORT).show()
                         } finally {
                             sharing = false
                         }
@@ -408,29 +418,29 @@ private fun SummaryCard(r: YearRecap) {
             .background(Brush.linearGradient(listOf(Color(0xFF4A1F8C), Color(0xFF1B1230))))
             .padding(20.dp)
     ) {
-        Text("PLANIX · ИТОГИ ${r.year}", color = Accent, fontFamily = SecondaryFont, fontSize = 12.sp, letterSpacing = 2.sp)
+        Text(stringResource(R.string.recap_card_header, r.year), color = Accent, fontFamily = SecondaryFont, fontSize = 12.sp, letterSpacing = 2.sp)
         Spacer(modifier = Modifier.height(14.dp))
         Row(verticalAlignment = Alignment.Bottom) {
             Text(formatNumber(r.minutes), color = Color.White, fontFamily = TrackTitleFont, fontWeight = FontWeight.Bold, fontSize = 40.sp)
             Spacer(modifier = Modifier.width(8.dp))
-            Text(plural(r.minutes, "минута", "минуты", "минут") + " музыки", color = Muted, fontFamily = SecondaryFont,
+            Text(pluralStringResource(R.plurals.recap_minutes_music, r.minutes.toInt()), color = Muted, fontFamily = SecondaryFont,
                 fontSize = 14.sp, modifier = Modifier.padding(bottom = 8.dp))
         }
         Spacer(modifier = Modifier.height(16.dp))
         Row {
             Column(modifier = Modifier.weight(1f)) {
-                CardLabel("Трек года")
+                CardLabel(stringResource(R.string.recap_card_track))
                 CardValue(r.topTracks.firstOrNull()?.title ?: "—")
             }
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
-                CardLabel("Исполнитель года")
-                CardValue(r.topArtists.firstOrNull()?.title ?: "—")
+                CardLabel(stringResource(R.string.recap_card_artist))
+                CardValue(r.topArtists.firstOrNull()?.title?.ifEmpty { stringResource(R.string.unknown_artist) } ?: "—")
             }
         }
         if (r.topTracks.size > 1) {
             Spacer(modifier = Modifier.height(16.dp))
-            CardLabel("Топ треков")
+            CardLabel(stringResource(R.string.recap_card_top))
             r.topTracks.forEachIndexed { i, t ->
                 Text(
                     "${i + 1}. ${t.title}",
@@ -444,7 +454,8 @@ private fun SummaryCard(r: YearRecap) {
         }
         Spacer(modifier = Modifier.height(16.dp))
         Text(
-            "${formatNumber(r.totalPlays.toLong())} прослушиваний · ${r.uniqueArtists} ${plural(r.uniqueArtists.toLong(), "исполнитель", "исполнителя", "исполнителей")}",
+            pluralStringResource(R.plurals.recap_plays, r.totalPlays, formatNumber(r.totalPlays.toLong())) + " · " +
+                pluralStringResource(R.plurals.artists_n, r.uniqueArtists, r.uniqueArtists),
             color = Muted,
             fontFamily = SecondaryFont,
             fontSize = 12.sp
@@ -531,8 +542,8 @@ private suspend fun shareImage(context: Context, bitmap: Bitmap, year: Int) {
     val send = Intent(Intent.ACTION_SEND).apply {
         type = "image/png"
         putExtra(Intent.EXTRA_STREAM, uri)
-        clipData = ClipData.newRawUri("Итоги $year", uri)
+        clipData = ClipData.newRawUri("Planix $year", uri)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
-    context.startActivity(Intent.createChooser(send, "Поделиться итогами").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    context.startActivity(Intent.createChooser(send, context.getString(R.string.recap_share_chooser)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }

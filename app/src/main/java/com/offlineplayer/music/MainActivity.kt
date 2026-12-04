@@ -1,6 +1,8 @@
 package com.offlineplayer.music
 
+import android.content.Context
 import android.os.Bundle
+import com.offlineplayer.music.data.AppLanguage
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
@@ -32,6 +34,11 @@ private val NotReady: StateFlow<Boolean> = MutableStateFlow(false)
 class MainActivity : ComponentActivity() {
 
     private val viewModel: MainViewModel by viewModels()
+
+    // Выбранный в настройках язык (на Android 12 и ниже).
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLanguage.wrap(newBase))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

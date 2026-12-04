@@ -56,6 +56,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.offlineplayer.music.data.UnknownTags
+import androidx.annotation.StringRes
+import com.offlineplayer.music.R
 
 private const val MaxTagLength = 100
 
@@ -113,8 +116,8 @@ data class LibraryUiState(
 data class SmartList(
     /** Отрицательный номер, чтобы не пересекаться с id обычных плейлистов. */
     val id: Long,
-    val title: String,
-    val emptyText: String,
+    @StringRes val title: Int,
+    @StringRes val emptyText: Int,
     val tracks: List<Track>
 )
 
@@ -136,31 +139,31 @@ internal fun buildSmartLists(
     nowSec: Long
 ): List<SmartList> = listOf(
     SmartList(
-        SmartTopId, "Топ прослушиваний", "Пока нет прослушанных треков",
+        SmartTopId, R.string.smart_top, R.string.empty_frequent,
         all.filter { (counts[it.id] ?: 0) > 0 }
             .sortedByDescending { counts[it.id] ?: 0 }
             .take(SmartLimit)
     ),
     SmartList(
-        SmartForgottenId, "Давно не слушал", "Нет забытых треков",
+        SmartForgottenId, R.string.smart_forgotten, R.string.smart_forgotten_empty,
         all.filter { (counts[it.id] ?: 0) > 0 && it.id !in recentPlayedIds }
             .sortedBy { counts[it.id] ?: 0 }
             .take(SmartLimit)
     ),
     SmartList(
-        SmartUnplayedId, "Ещё не слушал", "Вы слушали всё",
+        SmartUnplayedId, R.string.smart_unplayed, R.string.smart_unplayed_empty,
         all.filter { (counts[it.id] ?: 0) == 0 }
             .sortedByDescending { it.dateAddedSec }
             .take(SmartLimit)
     ),
     SmartList(
-        SmartNewId, "Новое за месяц", "За последний месяц ничего не добавлено",
+        SmartNewId, R.string.smart_new, R.string.smart_new_empty,
         all.filter { nowSec - it.dateAddedSec <= NewDays * 86_400L }
             .sortedByDescending { it.dateAddedSec }
             .take(SmartLimit)
     ),
     SmartList(
-        SmartShortId, "Короткие треки", "Нет треков короче 3 минут",
+        SmartShortId, R.string.smart_short, R.string.smart_short_empty,
         all.filter { it.durationMs in 1 until ShortTrackMs }
             .sortedBy { it.title.lowercase() }
             .take(SmartLimit)
@@ -593,8 +596,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (cleanTitle.isEmpty()) return
         val edit = TrackEdit(
             title = cleanTitle,
-            artist = artist.trim().take(MaxTagLength).ifEmpty { "Неизвестный исполнитель" },
-            album = album.trim().take(MaxTagLength).ifEmpty { "Неизвестный альбом" }
+            artist = artist.trim().take(MaxTagLength).ifEmpty { UnknownTags.artist(getApplication()) },
+            album = album.trim().take(MaxTagLength).ifEmpty { UnknownTags.album(getApplication()) }
         )
         updateEdits { it + (trackId to edit) }
     }
@@ -760,6 +763,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         totalPlays.value = 0
         achievementStore.clearAll()
         unlockedAchievements.value = emptyMap()
+    }
+
+    private var libraryLanguage: String? = null
+
+    /** Язык интерфейса сменился: подписи «Неизвестный исполнитель» и т. п. перечитываются. */
+    fun onLanguageChanged(language: String) {
+        val previous = libraryLanguage
+        libraryLanguage = language
+        if (previous != null && previous != language && firstLoadDone.value) {
+            _profile.value = profileStore.load()
+            loadTracks()
+        }
     }
 
     /** Читает библиотеку заново. Повторный вызов во время загрузки игнорируется. */

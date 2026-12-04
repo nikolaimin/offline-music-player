@@ -46,6 +46,7 @@ import com.offlineplayer.music.ui.theme.TrackTitleFont
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import androidx.compose.ui.res.stringResource
 
 /** Страховка: если инициализация зависнет, заставка всё равно закроется. Обычно не срабатывает. */
 private const val FailsafeMs = 8_000L
@@ -184,7 +185,7 @@ fun SplashScreen(progress: Float, onFinished: () -> Unit) {
             }
             Spacer(modifier = Modifier.height(14.dp))
             Text(
-                text = "Подготавливаем приложение...",
+                text = stringResource(R.string.splash_preparing),
                 color = SecondaryText,
                 fontSize = 12.sp
             )

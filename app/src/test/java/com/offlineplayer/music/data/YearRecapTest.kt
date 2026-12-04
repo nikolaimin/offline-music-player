@@ -21,7 +21,7 @@ class YearRecapTest {
         assertEquals("Artist X", r.topArtists.first().title)
         assertEquals(5, r.topArtists.first().plays)
         assertEquals("Album 1", r.topAlbum?.title)
-        assertEquals("вечером", r.favoriteTime)
+        assertEquals(DayPart.Evening, r.favoriteTime)
         assertEquals(3, r.activeDays)
     }
 

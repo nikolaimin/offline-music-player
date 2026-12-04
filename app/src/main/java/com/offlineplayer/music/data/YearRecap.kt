@@ -11,7 +11,10 @@ data class RecapTrack(
 
 data class RecapItem(val title: String, val subtitle: String, val plays: Int, val coverTrackId: Long?)
 
-/** Готовые «Итоги года». */
+/** Время суток для «чаще всего вы слушали …». */
+enum class DayPart { Night, Morning, Afternoon, Evening }
+
+/** Готовые «Итоги года». Пустое имя исполнителя — «неизвестный», подпись выбирает интерфейс. */
 data class YearRecap(
     val year: Int,
     val totalPlays: Int,
@@ -22,8 +25,8 @@ data class YearRecap(
     val topTracks: List<RecapItem>,
     val topArtists: List<RecapItem>,
     val topAlbum: RecapItem?,
-    /** Время суток, когда слушали больше всего: «утром», «днём», «вечером», «ночью» (null — нет данных). */
-    val favoriteTime: String?
+    /** Время суток, когда слушали больше всего (null — нет данных). */
+    val favoriteTime: DayPart?
 ) {
     val isEmpty: Boolean get() = totalPlays == 0
 }
@@ -37,9 +40,9 @@ fun buildYearRecap(stats: YearStats, lookup: (Long) -> RecapTrack?): YearRecap {
     val present = plays.mapNotNull { (id, n) -> lookup(id)?.let { it to n } }
 
     val topTracks = present.sortedByDescending { it.second }.take(5).map { (t, n) ->
-        RecapItem(t.title, known(t.artist, "Неизвестный исполнитель"), n, t.id)
+        RecapItem(t.title, known(t.artist, ""), n, t.id)
     }
-    val byArtist = present.groupBy { known(it.first.artist, "Неизвестный исполнитель") }
+    val byArtist = present.groupBy { known(it.first.artist, "") }
     val topArtists = byArtist.map { (name, list) ->
         val top = list.maxBy { it.second }.first
         RecapItem(name, "", list.sumOf { it.second }, top.id)
@@ -49,12 +52,12 @@ fun buildYearRecap(stats: YearStats, lookup: (Long) -> RecapTrack?): YearRecap {
         .groupBy { it.first.album.trim().lowercase() to known(it.first.artist, "").lowercase() }
         .map { (_, list) ->
             val top = list.maxBy { it.second }.first
-            RecapItem(known(top.album, ""), known(top.artist, "Неизвестный исполнитель"), list.sumOf { it.second }, top.id)
+            RecapItem(known(top.album, ""), known(top.artist, ""), list.sumOf { it.second }, top.id)
         }
         .maxByOrNull { it.plays }
 
     val slots = listOf(
-        "ночью" to (0..5), "утром" to (6..11), "днём" to (12..17), "вечером" to (18..23)
+        DayPart.Night to (0..5), DayPart.Morning to (6..11), DayPart.Afternoon to (12..17), DayPart.Evening to (18..23)
     ).map { (name, range) -> name to range.sumOf { stats.hours.getOrElse(it) { 0 } } }
     val favoriteTime = slots.maxBy { it.second }.takeIf { it.second > 0 }?.first
 

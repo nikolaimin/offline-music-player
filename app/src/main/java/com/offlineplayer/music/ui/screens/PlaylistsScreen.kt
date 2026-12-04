@@ -59,6 +59,8 @@ import com.offlineplayer.music.ui.theme.SecondaryText
 import com.offlineplayer.music.ui.theme.SecondaryFont
 import com.offlineplayer.music.ui.theme.TrackTitleFont
 import com.offlineplayer.music.ui.util.tracksCountText
+import com.offlineplayer.music.R
+import androidx.compose.ui.res.stringResource
 
 private val MenuColor = Color(0xFF1B1230)
 
@@ -82,17 +84,17 @@ fun PlaylistsScreen(
             modifier = Modifier.fillMaxWidth().padding(end = 20.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            SectionTitle("Ваши подборки · ${playlists.size}")
+            SectionTitle(stringResource(R.string.your_collections, playlists.size))
             Spacer(modifier = Modifier.weight(1f))
             if (onSortChange != null && playlists.size > 1) {
                 SortMenuButton(
-                    options = PlaylistSort.entries.map { it.title },
+                    options = PlaylistSort.entries.map { stringResource(it.title) },
                     selected = sort.ordinal,
                     onSelect = { onSortChange(PlaylistSort.entries[it]) }
                 )
                 Spacer(modifier = Modifier.width(8.dp))
             }
-            HeaderPillButton(text = "＋ Создать", onClick = onCreate)
+            HeaderPillButton(text = stringResource(R.string.create_button), onClick = onCreate)
         }
 
         Spacer(modifier = Modifier.height(14.dp))
@@ -110,7 +112,7 @@ fun PlaylistsScreen(
                 ) {
                     if (smartLists.isNotEmpty()) {
                         item(key = "smart_title") {
-                            Text("Умные подборки", color = SecondaryText, fontFamily = SecondaryFont, fontSize = 13.sp)
+                            Text(stringResource(R.string.smart_lists), color = SecondaryText, fontFamily = SecondaryFont, fontSize = 13.sp)
                         }
                         items(smartLists.chunked(2), key = { row -> "smart_${row.first().id}" }) { row ->
                             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -125,11 +127,11 @@ fun PlaylistsScreen(
                             }
                         }
                         item(key = "mine_title") {
-                            Text("Мои плейлисты", color = SecondaryText, fontFamily = SecondaryFont, fontSize = 13.sp)
+                            Text(stringResource(R.string.my_playlists), color = SecondaryText, fontFamily = SecondaryFont, fontSize = 13.sp)
                         }
                     }
                     if (playlists.isEmpty()) {
-                        item(key = "empty") { EmptyState("Плейлистов пока нет. Нажмите «＋ Создать»") }
+                        item(key = "empty") { EmptyState(stringResource(R.string.no_playlists)) }
                     }
                     items(playlists, key = { it.id }) { playlist ->
                         PlaylistCard(
@@ -168,7 +170,7 @@ private fun SmartTile(smart: SmartList, onClick: () -> Unit, modifier: Modifier 
         )
         Column(modifier = Modifier.weight(1f).padding(horizontal = 10.dp)) {
             Text(
-                text = smart.title,
+                text = stringResource(smart.title),
                 color = Color.White,
                 fontFamily = TrackTitleFont,
                 fontWeight = FontWeight.Medium,
@@ -277,7 +279,7 @@ private fun PlaylistCard(
                 containerColor = MenuColor
             ) {
                 DropdownMenuItem(
-                    text = { Text("Переименовать", color = Color.White) },
+                    text = { Text(stringResource(R.string.rename), color = Color.White) },
                     leadingIcon = { Text("✎", color = SecondaryText, fontSize = 18.sp) },
                     onClick = {
                         menuOpen = false
@@ -285,7 +287,7 @@ private fun PlaylistCard(
                     }
                 )
                 DropdownMenuItem(
-                    text = { Text("Удалить", color = Color.White) },
+                    text = { Text(stringResource(R.string.delete), color = Color.White) },
                     leadingIcon = { Text("✕", color = SecondaryText, fontSize = 18.sp) },
                     onClick = {
                         menuOpen = false

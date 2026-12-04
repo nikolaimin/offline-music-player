@@ -101,6 +101,8 @@ import com.offlineplayer.music.ui.theme.SecondaryText
 import com.offlineplayer.music.ui.theme.TrackTitleFont
 import com.offlineplayer.music.ui.util.formatDuration
 import kotlinx.coroutines.delay
+import com.offlineplayer.music.R
+import androidx.compose.ui.res.stringResource
 
 // Высота пяти строк очереди (строка 74 dp) и промежутки между ними.
 private val QueueSpacing = 10.dp
@@ -183,7 +185,7 @@ fun NowPlayingScreen(
         ) {
             IconRoundButton(size = 44.dp, onClick = onClose) { LineChevronDownIcon(color = Color.White, size = 26.dp) }
             Text(
-                text = "СЕЙЧАС ИГРАЕТ",
+                text = stringResource(R.string.now_playing),
                 color = Accent,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
@@ -410,8 +412,8 @@ fun NowPlayingScreen(
         ) {
             if (sleep.active) {
                 Text(
-                    text = if (sleep.untilTrackEnd) "Сон: до конца трека"
-                    else "Сон: ${formatDuration(sleep.remainingMs)}",
+                    text = if (sleep.untilTrackEnd) stringResource(R.string.sleep_chip_end)
+                    else stringResource(R.string.sleep_chip, formatDuration(sleep.remainingMs)),
                     color = Accent,
                     fontFamily = SecondaryFont,
                     fontSize = 12.sp
@@ -511,7 +513,7 @@ private fun SpeedDialog(
                 .padding(vertical = 12.dp)
         ) {
             Text(
-                text = "Воспроизведение",
+                text = stringResource(R.string.playback),
                 color = Color.White,
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Medium,
@@ -520,7 +522,7 @@ private fun SpeedDialog(
             SpeedOptions.forEach { option ->
                 val selected = option == speed
                 SleepOption(
-                    text = if (option == 1f) "Обычная (1×)" else "${formatSpeed(option)}×",
+                    text = if (option == 1f) stringResource(R.string.speed_normal) else "${formatSpeed(option)}×",
                     color = if (selected) Accent else Color.White
                 ) {
                     onSpeedChange(option)
@@ -535,7 +537,7 @@ private fun SpeedDialog(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Пропускать тишину",
+                    text = stringResource(R.string.skip_silence),
                     color = Color.White,
                     fontSize = 16.sp,
                     modifier = Modifier.weight(1f)
@@ -570,24 +572,24 @@ internal fun SleepDialog(active: Boolean, onDismiss: () -> Unit) {
                 .padding(vertical = 12.dp)
         ) {
             Text(
-                text = "Режим сна",
+                text = stringResource(R.string.drawer_sleep),
                 color = Color.White,
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Medium,
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp)
             )
             SleepMinutes.forEach { minutes ->
-                SleepOption("$minutes мин") {
+                SleepOption(stringResource(R.string.minutes_short, minutes)) {
                     SleepTimer.startMinutes(minutes)
                     onDismiss()
                 }
             }
-            SleepOption("До конца трека") {
+            SleepOption(stringResource(R.string.sleep_end_of_track)) {
                 SleepTimer.startEndOfTrack()
                 onDismiss()
             }
             if (active) {
-                SleepOption("Выключить таймер", color = Accent) {
+                SleepOption(stringResource(R.string.sleep_off), color = Accent) {
                     SleepTimer.cancel()
                     onDismiss()
                 }

@@ -131,6 +131,10 @@ import com.offlineplayer.music.ui.theme.Accent
 import com.offlineplayer.music.ui.theme.Background
 import com.offlineplayer.music.ui.theme.CardColor
 import com.offlineplayer.music.ui.theme.SecondaryText
+import androidx.annotation.StringRes
+import com.offlineplayer.music.R
+import androidx.compose.ui.res.stringResource
+import com.offlineplayer.music.ui.components.GroupLabels
 
 /** Длительность анимации перехода между вкладками. */
 private const val TabAnimationMs = 300
@@ -138,7 +142,7 @@ private const val TabAnimationMs = 300
 /** Размер круглых кнопок шапки (меню, лупа, карандаш). */
 private val HeaderButtonSize = 46.dp
 
-private data class Tab(val title: String, val icon: String)
+private data class Tab(@StringRes val title: Int, val icon: String)
 
 /** Для чего открыто окно с названием плейлиста. */
 private sealed interface PlaylistNameTarget {
@@ -148,10 +152,10 @@ private sealed interface PlaylistNameTarget {
 }
 
 private val tabs = listOf(
-    Tab("Музыка", "♫"),
-    Tab("Плейлисты", "☷"),
-    Tab("Избранное", "♥"),
-    Tab("Профиль", "")
+    Tab(R.string.tab_music, "♫"),
+    Tab(R.string.tab_playlists, "☷"),
+    Tab(R.string.tab_favorites, "♥"),
+    Tab(R.string.tab_profile, "")
 )
 
 /** Номер вкладки «Профиль» (последняя). */
@@ -170,6 +174,10 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var showRecap by rememberSaveable { mutableStateOf(false) }
     val appSettings by viewModel.settings.collectAsStateWithLifecycle()
+
+    // Сменили язык: подписи для файлов без тегов перечитываются на новом языке.
+    val uiLanguage = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language
+    LaunchedEffect(uiLanguage) { viewModel.onLanguageChanged(uiLanguage) }
     val libraryFolders by viewModel.libraryFolders.collectAsStateWithLifecycle()
     var openFolder by rememberSaveable { mutableStateOf<LibraryFolder?>(null) }
     var musicSection by rememberSaveable { mutableStateOf(MusicSection.Tracks) }
@@ -204,9 +212,9 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
     val queueResultToast: (QueueAddResult) -> Unit = { result ->
         when (result) {
             QueueAddResult.PlayNext ->
-                Toast.makeText(context, "Будет играть следующим", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, context.getString(R.string.toast_play_next), Toast.LENGTH_SHORT).show()
             QueueAddResult.Added ->
-                Toast.makeText(context, "Добавлено в очередь", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, context.getString(R.string.toast_added_queue), Toast.LENGTH_SHORT).show()
             QueueAddResult.Started -> Unit
         }
     }
@@ -279,7 +287,7 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
     var pendingWriteDelete by remember { mutableStateOf<Track?>(null) }
 
     val showDeleteFailed: () -> Unit = {
-        Toast.makeText(context, "Не удалось удалить файл", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, context.getString(R.string.toast_delete_failed), Toast.LENGTH_SHORT).show()
     }
 
     val consentLauncher = rememberLauncherForActivityResult(
@@ -445,7 +453,7 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
                     }
 
                     Text(
-                        text = tabs[selectedTab].title,
+                        text = stringResource(tabs[selectedTab].title),
                         color = Color.White,
                         fontSize = 24.sp,
                         fontWeight = FontWeight.Medium,
@@ -528,11 +536,11 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
                                 LibraryFolder.Frequent -> uiState.frequent
                             }
                             FolderScreen(
-                                title = folder.title,
+                                title = stringResource(folder.titleRes),
                                 tracks = folderTracks,
                                 emptyText = when (folder) {
-                                    LibraryFolder.Recent -> "Нет добавленных треков"
-                                    LibraryFolder.Frequent -> "Пока нет прослушанных треков"
+                                    LibraryFolder.Recent -> stringResource(R.string.empty_recent)
+                                    LibraryFolder.Frequent -> stringResource(R.string.empty_frequent)
                                 },
                                 currentTrackId = playerState.mediaId?.toLongOrNull(),
                                 isPlaying = playerState.isPlaying,
@@ -554,8 +562,8 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
                         } else Column(modifier = Modifier.fillMaxSize()) {
                             val groups = remember(uiState.tracks, musicSection) {
                                 when (musicSection) {
-                                    MusicSection.Albums -> groupByAlbum(uiState.tracks)
-                                    MusicSection.Artists -> groupByArtist(uiState.tracks)
+                                    MusicSection.Albums -> groupByAlbum(uiState.tracks, GroupLabels(context.resources))
+                                    MusicSection.Artists -> groupByArtist(uiState.tracks, GroupLabels(context.resources))
                                     MusicSection.Tracks -> emptyList()
                                 }
                             }
@@ -599,8 +607,8 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
                             ) { (shownSection, shownKey) ->
                             val shownGroups = remember(uiState.tracks, shownSection) {
                                 when (shownSection) {
-                                    MusicSection.Albums -> groupByAlbum(uiState.tracks)
-                                    MusicSection.Artists -> groupByArtist(uiState.tracks)
+                                    MusicSection.Albums -> groupByAlbum(uiState.tracks, GroupLabels(context.resources))
+                                    MusicSection.Artists -> groupByArtist(uiState.tracks, GroupLabels(context.resources))
                                     MusicSection.Tracks -> emptyList()
                                 }
                             }
@@ -610,7 +618,7 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
                                 FolderScreen(
                                     title = shownGroup.title,
                                     tracks = shownGroup.tracks,
-                                    emptyText = "Нет треков",
+                                    emptyText = stringResource(R.string.empty_no_tracks),
                                     currentTrackId = playerState.mediaId?.toLongOrNull(),
                                     isPlaying = playerState.isPlaying,
                                     favoriteIds = uiState.favoriteIds,
@@ -632,13 +640,13 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
                                 Spacer(modifier = Modifier.height(10.dp))
                                 GroupsScreen(
                                     groups = shownGroups,
-                                    emptyText = if (uiState.hasQuery) "Ничего не найдено" else "Музыка на телефоне не найдена",
+                                    emptyText = if (uiState.hasQuery) stringResource(R.string.empty_nothing_found) else stringResource(R.string.empty_no_music),
                                     onOpen = { openGroupKey = it.key }
                                 )
                             } else {
                             // Заголовок «Ваша библиотека» лежит внутри списка и прокручивается с музыкой.
                             LibraryScreen(
-                                title = "Ваша библиотека · ${uiState.totalCount}",
+                                title = stringResource(R.string.your_library_count, uiState.totalCount),
                                 tracks = uiState.tracks,
                                 isLoading = uiState.isLoading,
                                 hasQuery = uiState.hasQuery,
@@ -665,7 +673,7 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
                     } else {
                         Column(modifier = Modifier.padding(end = 20.dp)) {
                             Spacer(modifier = Modifier.height(10.dp))
-                            SectionTitle("Ваша библиотека")
+                            SectionTitle(stringResource(R.string.your_library))
                             PermissionScreen(
                                 onRequest = { permissionLauncher.launch(AudioPermission) },
                                 onOpenSettings = {
@@ -687,9 +695,9 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
                                 title = playlist.name,
                                 tracks = playlist.tracks,
                                 emptyText = if (uiState.hasQuery) {
-                                    "Ничего не найдено"
+                                    stringResource(R.string.empty_nothing_found)
                                 } else {
-                                    "Плейлист пуст. Добавьте треки кнопкой «＋ Треки»"
+                                    stringResource(R.string.empty_playlist)
                                 },
                                 currentTrackId = playerState.mediaId?.toLongOrNull(),
                                 isPlaying = playerState.isPlaying,
@@ -702,7 +710,7 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
                                 onDeleteTrack = { deleteTrackTarget = it },
                                 onRemoveFromPlaylist = { viewModel.removeFromPlaylist(playlist.id, it) },
                                 headerAction = {
-                                    HeaderPillButton(text = "＋ Треки", onClick = { pickingTracks = true })
+                                    HeaderPillButton(text = stringResource(R.string.add_tracks_button), onClick = { pickingTracks = true })
                                 },
                                 onBack = { openPlaylistId = null },
                                 onTrackClick = { track ->
@@ -714,9 +722,9 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
                             )
                         } else if (openSmart != null) {
                             FolderScreen(
-                                title = openSmart.title,
+                                title = stringResource(openSmart.title),
                                 tracks = openSmart.tracks,
-                                emptyText = openSmart.emptyText,
+                                emptyText = stringResource(openSmart.emptyText),
                                 currentTrackId = playerState.mediaId?.toLongOrNull(),
                                 isPlaying = playerState.isPlaying,
                                 favoriteIds = uiState.favoriteIds,
@@ -758,12 +766,12 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
                     )
 
                     else -> FolderScreen(
-                        title = "Любимые композиции",
+                        title = stringResource(R.string.favorites_title),
                         tracks = uiState.favorites,
                         emptyText = if (uiState.hasQuery) {
-                            "Ничего не найдено"
+                            stringResource(R.string.empty_nothing_found)
                         } else {
-                            "Нажимайте ♥ у треков, чтобы добавить их сюда"
+                            stringResource(R.string.empty_favorites)
                         },
                         currentTrackId = playerState.mediaId?.toLongOrNull(),
                         isPlaying = playerState.isPlaying,
@@ -776,7 +784,7 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
                         onDeleteTrack = { deleteTrackTarget = it },
                         headerAction = {
                             SortMenuButton(
-                                options = TrackSort.entries.map { it.title },
+                                options = TrackSort.entries.map { stringResource(it.title) },
                                 selected = trackSort.ordinal,
                                 onSelect = { viewModel.setTrackSort(TrackSort.entries[it]) }
                             )
@@ -802,7 +810,7 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
         onSave = viewModel::saveProfile,
         onPhotoPicked = { uri ->
             viewModel.setAvatar(uri) {
-                Toast.makeText(context, "Не удалось загрузить фото", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, context.getString(R.string.toast_photo_failed), Toast.LENGTH_SHORT).show()
             }
         },
         onRemovePhoto = viewModel::removeAvatar
@@ -811,34 +819,34 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
     // Боковая панель разделов. Разделы, которых в приложении ещё нет, помечены «скоро»:
     // чтобы подключить новый, достаточно добавить для него запись и обработчик ниже.
     val drawerEntries = listOf(
-        DrawerEntry("stats", "Статистика", { StatsIcon(color = it, size = 24.dp) }),
+        DrawerEntry("stats", stringResource(R.string.drawer_stats), { StatsIcon(color = it, size = 24.dp) }),
         DrawerEntry(
-            "recap", "Итоги года", { RecapIcon(color = it, size = 24.dp) },
+            "recap", stringResource(R.string.drawer_recap), { RecapIcon(color = it, size = 24.dp) },
             subtitle = remember { java.util.Calendar.getInstance().get(java.util.Calendar.YEAR).toString() }
         ),
-        DrawerEntry("playlists", "Плейлисты", { PlaylistTabIcon(color = it, size = 24.dp) }),
-        DrawerEntry("favorites", "Избранное", { FavoriteTabIcon(color = it, size = 24.dp) }),
+        DrawerEntry("playlists", stringResource(R.string.tab_playlists), { PlaylistTabIcon(color = it, size = 24.dp) }),
+        DrawerEntry("favorites", stringResource(R.string.tab_favorites), { FavoriteTabIcon(color = it, size = 24.dp) }),
         DrawerEntry(
-            "equalizer", "Эквалайзер", { EqualizerIcon(color = it, size = 24.dp) },
-            subtitle = if (equalizerState.available && equalizerState.enabled) "Включён" else null
+            "equalizer", stringResource(R.string.drawer_equalizer), { EqualizerIcon(color = it, size = 24.dp) },
+            subtitle = if (equalizerState.available && equalizerState.enabled) stringResource(R.string.drawer_on) else null
         ),
         DrawerEntry(
-            "sleep", "Режим сна", { SleepIcon(color = it, size = 24.dp) },
+            "sleep", stringResource(R.string.drawer_sleep), { SleepIcon(color = it, size = 24.dp) },
             subtitle = when {
                 !sleepState.active -> null
-                sleepState.untilTrackEnd -> "до конца трека"
-                else -> "ещё ${formatDuration(sleepState.remainingMs)}"
+                sleepState.untilTrackEnd -> stringResource(R.string.sleep_until_end)
+                else -> stringResource(R.string.sleep_left, formatDuration(sleepState.remainingMs))
             }
         ),
-        DrawerEntry("settings", "Настройки", { SettingsIcon(color = it, size = 24.dp) })
+        DrawerEntry("settings", stringResource(R.string.drawer_settings), { SettingsIcon(color = it, size = 24.dp) })
     )
     val drawerFooter = listOf(
-        DrawerEntry("about", "О приложении", { InfoIcon(color = it, size = 24.dp) })
+        DrawerEntry("about", stringResource(R.string.drawer_about), { InfoIcon(color = it, size = 24.dp) })
     )
     val versionText = remember {
         val info = runCatching { context.packageManager.getPackageInfo(context.packageName, 0) }.getOrNull()
         @Suppress("DEPRECATION")
-        if (info != null) "Версия ${info.versionName} (сборка ${info.versionCode})" else ""
+        if (info != null) context.getString(R.string.version_text, info.versionName, info.versionCode) else ""
     }
     val goToTab: (Int) -> Unit = { tab -> tabScope.launch { pagerState.animateScrollToPage(tab) } }
 
@@ -872,12 +880,12 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
                 "sleep" -> if (playerState.mediaId != null) {
                     sleepOpen = true
                 } else {
-                    Toast.makeText(context, "Сначала включите трек", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, context.getString(R.string.toast_start_track_first), Toast.LENGTH_SHORT).show()
                 }
                 else -> if (entry.comingSoon) {
                     Toast.makeText(
                         context,
-                        "Раздел «${entry.title}» появится в одной из следующих версий",
+                        context.getString(R.string.coming_soon, entry.title),
                         Toast.LENGTH_SHORT
                     ).show()
                 }
@@ -916,7 +924,7 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
             text = {
                 Column {
                     Text(
-                        "Музыкальный плеер для музыки на вашем телефоне. Работает без интернета.",
+                        stringResource(R.string.about_text),
                         color = SecondaryText
                     )
                     Spacer(modifier = Modifier.height(10.dp))
@@ -924,7 +932,7 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
                 }
             },
             confirmButton = {
-                TextButton(onClick = { aboutOpen = false }) { Text("Закрыть", color = Accent) }
+                TextButton(onClick = { aboutOpen = false }) { Text(stringResource(R.string.close), color = Accent) }
             }
         )
     }
@@ -1016,9 +1024,9 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
     nameDialog?.let { target ->
         val renaming = target as? PlaylistNameTarget.Rename
         PlaylistNameDialog(
-            title = if (renaming != null) "Переименовать плейлист" else "Новый плейлист",
+            title = if (renaming != null) stringResource(R.string.rename_playlist) else stringResource(R.string.new_playlist),
             initialName = renaming?.playlist?.name.orEmpty(),
-            confirmText = if (renaming != null) "Сохранить" else "Создать",
+            confirmText = if (renaming != null) stringResource(R.string.save) else stringResource(R.string.create),
             onConfirm = { name ->
                 when (target) {
                     is PlaylistNameTarget.Rename -> viewModel.renamePlaylist(target.playlist.id, name)
@@ -1032,9 +1040,9 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
 
     deleteTarget?.let { target ->
         PlaylistConfirmDialog(
-            title = "Удалить плейлист?",
-            message = "Плейлист «${target.name}» будет удалён. Сами треки останутся на телефоне.",
-            confirmText = "Удалить",
+            title = stringResource(R.string.delete_playlist_q),
+            message = stringResource(R.string.delete_playlist_msg, target.name),
+            confirmText = stringResource(R.string.delete),
             onConfirm = {
                 viewModel.deletePlaylist(target.id)
                 if (openPlaylistId == target.id) openPlaylistId = null
@@ -1075,10 +1083,9 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
 
     deleteTrackTarget?.let { track ->
         PlaylistConfirmDialog(
-            title = "Удалить трек?",
-            message = "«${track.title}» будет удалён с телефона без возможности восстановления. " +
-                "Трек исчезнет и из избранного и плейлистов.",
-            confirmText = "Удалить",
+            title = stringResource(R.string.delete_track_q),
+            message = stringResource(R.string.delete_track_msg, track.title),
+            confirmText = stringResource(R.string.delete),
             onConfirm = {
                 deleteTrackTarget = null
                 requestDelete(track)

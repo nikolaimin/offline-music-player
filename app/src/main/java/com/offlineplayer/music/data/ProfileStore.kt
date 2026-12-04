@@ -10,8 +10,8 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.util.UUID
+import com.offlineplayer.music.R
 
-const val DefaultProfileName = "Слушатель"
 
 const val MaxProfileNameLength = 30
 const val MaxUsernameLength = 20
@@ -58,7 +58,7 @@ class ProfileStore(private val context: Context) {
         val version = prefs.getLong(KeyAvatarVersion, 0L)
         return Profile(
             id = id,
-            name = prefs.getString(KeyName, null)?.takeIf { it.isNotBlank() } ?: DefaultProfileName,
+            name = prefs.getString(KeyName, null)?.takeIf { it.isNotBlank() } ?: AppLanguage.wrap(context).getString(R.string.default_profile_name),
             username = prefs.getString(KeyUsername, null)?.takeIf { it.isNotBlank() }
                 ?: defaultUsername(id),
             status = prefs.getString(KeyStatus, null).orEmpty(),

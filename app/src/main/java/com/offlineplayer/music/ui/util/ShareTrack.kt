@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.ContentUris
 import android.provider.MediaStore
 import android.widget.Toast
+import com.offlineplayer.music.R
 
 /**
  * Отправляет файл трека через системное окно «Поделиться» (Bluetooth, Quick Share, мессенджеры).
@@ -22,9 +23,9 @@ fun shareTrack(context: Context, trackId: Long, title: String) {
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
     try {
-        context.startActivity(Intent.createChooser(send, "Отправить трек").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        context.startActivity(Intent.createChooser(send, context.getString(R.string.send_track)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     } catch (e: Exception) {
-        Toast.makeText(context, "Не удалось открыть отправку", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, context.getString(R.string.share_failed), Toast.LENGTH_SHORT).show()
     }
 }
 
@@ -39,14 +40,14 @@ fun shareTracks(context: Context, trackIds: List<Long>) {
     val send = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
         type = "audio/*"
         putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
-        clipData = ClipData.newRawUri("Треки", uris[0]).also { clip ->
+        clipData = ClipData.newRawUri("Planix", uris[0]).also { clip ->
             uris.drop(1).forEach { clip.addItem(ClipData.Item(it)) }
         }
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
     try {
-        context.startActivity(Intent.createChooser(send, "Отправить треки").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        context.startActivity(Intent.createChooser(send, context.getString(R.string.send_tracks)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     } catch (e: Exception) {
-        Toast.makeText(context, "Не удалось открыть отправку", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, context.getString(R.string.share_failed), Toast.LENGTH_SHORT).show()
     }
 }

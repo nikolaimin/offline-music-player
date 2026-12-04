@@ -34,6 +34,8 @@ import androidx.compose.runtime.remember
 import com.offlineplayer.music.ui.theme.Accent
 import com.offlineplayer.music.ui.theme.CardColor
 import com.offlineplayer.music.ui.theme.SecondaryText
+import com.offlineplayer.music.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Поле поиска. Сразу получает фокус и открывает клавиатуру; крестик справа вызывает [onClose]
@@ -61,7 +63,7 @@ fun SearchField(
         modifier = modifier
             .fillMaxWidth()
             .focusRequester(focusRequester),
-        placeholder = { Text("Поиск музыки...") },
+        placeholder = { Text(stringResource(R.string.search_music)) },
         leadingIcon = { SearchIcon(color = Accent, size = 22.dp) },
         trailingIcon = {
             Box(

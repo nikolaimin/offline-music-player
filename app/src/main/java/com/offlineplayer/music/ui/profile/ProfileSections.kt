@@ -59,6 +59,8 @@ import com.offlineplayer.music.ui.theme.TrackTitleFont
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.offlineplayer.music.R
+import androidx.compose.ui.res.stringResource
 
 private val AchievementGradient = Brush.linearGradient(listOf(Color(0xFFD2C2FF), Color(0xFF8B5CF6)))
 
@@ -168,16 +170,16 @@ private fun EmptyBlock(text: String) {
 @Composable
 private fun StatsSection(stats: ProfileStats) {
     Column {
-        SectionLabel("МОЯ СТАТИСТИКА")
+        SectionLabel(stringResource(R.string.my_stats))
         Spacer(modifier = Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            StatCard("▶", stats.totalPlays, "ПРОСЛУШИВАНИЙ", Modifier.weight(1f))
-            StatCard("♫", stats.trackCount, "ТРЕКОВ", Modifier.weight(1f))
+            StatCard("▶", stats.totalPlays, stringResource(R.string.stat_plays), Modifier.weight(1f))
+            StatCard("♫", stats.trackCount, stringResource(R.string.stat_tracks), Modifier.weight(1f))
         }
         Spacer(modifier = Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            StatCard("♥", stats.favoriteCount, "ИЗБРАННОЕ", Modifier.weight(1f))
-            StatCard("☷", stats.playlistCount, "ПЛЕЙЛИСТОВ", Modifier.weight(1f))
+            StatCard("♥", stats.favoriteCount, stringResource(R.string.stat_favorites), Modifier.weight(1f))
+            StatCard("☷", stats.playlistCount, stringResource(R.string.stat_playlists), Modifier.weight(1f))
         }
     }
 }
@@ -233,9 +235,9 @@ private fun StatCard(icon: String, value: Int, label: String, modifier: Modifier
 
 @Composable
 private fun TopTracksSection(top: List<TopTrack>, onPlay: (List<Track>, Track) -> Unit) {
-    CollapsibleBlock("ТОП-5 ТРЕКОВ") {
+    CollapsibleBlock(stringResource(R.string.top5_tracks)) {
         if (top.isEmpty()) {
-            EmptyBlock("Пока нет прослушанных треков. Включите любой трек, и он появится здесь.")
+            EmptyBlock(stringResource(R.string.top5_empty))
         } else {
             val tracks = top.map { it.track }
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -255,9 +257,9 @@ private fun TopTracksSection(top: List<TopTrack>, onPlay: (List<Track>, Track) -
 
 @Composable
 private fun RecentSection(recent: List<RecentPlay>, onPlay: (List<Track>, Track) -> Unit) {
-    CollapsibleBlock("НЕДАВНО ПРОСЛУШАНО") {
+    CollapsibleBlock(stringResource(R.string.recently_played)) {
         if (recent.isEmpty()) {
-            EmptyBlock("История пуста. Здесь появятся треки, которые вы слушали.")
+            EmptyBlock(stringResource(R.string.history_empty))
         } else {
             val tracks = recent.map { it.track }
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -353,10 +355,10 @@ private fun ProfileTrackRow(
 
 @Composable
 private fun FavoritesSection(artist: FavoriteArtist?, album: FavoriteAlbum?) {
-    CollapsibleBlock("ЛЮБИМОЕ") {
+    CollapsibleBlock(stringResource(R.string.favorite_block)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             FavoriteCard(
-                caption = "ИСПОЛНИТЕЛЬ",
+                caption = stringResource(R.string.caption_artist),
                 name = artist?.name,
                 subtitle = null,
                 plays = artist?.plays ?: 0,
@@ -365,7 +367,7 @@ private fun FavoritesSection(artist: FavoriteArtist?, album: FavoriteAlbum?) {
                 modifier = Modifier.weight(1f)
             )
             FavoriteCard(
-                caption = "АЛЬБОМ",
+                caption = stringResource(R.string.caption_album),
                 name = album?.name,
                 subtitle = album?.artist,
                 plays = album?.plays ?: 0,
@@ -425,7 +427,7 @@ private fun FavoriteCard(
 
         if (name == null) {
             Text(
-                text = "Пока мало данных",
+                text = stringResource(R.string.not_enough_data),
                 color = SecondaryText,
                 fontSize = 13.sp,
                 textAlign = TextAlign.Center
@@ -469,8 +471,8 @@ private fun FavoriteCard(
 @Composable
 private fun AchievementsSection(items: List<AchievementUi>) {
     CollapsibleBlock(
-        label = "ДОСТИЖЕНИЯ",
-        trailing = "${items.count { it.unlockedAtMs != null }} из ${items.size}"
+        label = stringResource(R.string.achievements),
+        trailing = stringResource(R.string.n_of_m, items.count { it.unlockedAtMs != null }, items.size)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items.forEach { AchievementCard(it) }
@@ -516,7 +518,7 @@ private fun AchievementCard(item: AchievementUi) {
 
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = achievement.title,
+                text = stringResource(achievement.title),
                 color = Color.White,
                 fontFamily = TrackTitleFont,
                 fontWeight = FontWeight.Medium,
@@ -526,7 +528,7 @@ private fun AchievementCard(item: AchievementUi) {
             )
             Spacer(modifier = Modifier.height(3.dp))
             Text(
-                text = achievement.description,
+                text = stringResource(achievement.description),
                 color = SecondaryText,
                 fontSize = 12.sp,
                 maxLines = 2,
@@ -535,7 +537,7 @@ private fun AchievementCard(item: AchievementUi) {
             Spacer(modifier = Modifier.height(8.dp))
             if (unlocked) {
                 Text(
-                    text = "Получено · ${formatDate(item.unlockedAtMs ?: 0L)}",
+                    text = stringResource(R.string.unlocked_on, formatDate(item.unlockedAtMs ?: 0L)),
                     color = Accent,
                     fontFamily = SecondaryFont,
                     fontSize = 11.sp,
@@ -583,5 +585,6 @@ private fun ProgressBar(progress: Int, target: Int) {
     }
 }
 
+@Composable
 private fun formatDate(timeMs: Long): String =
-    SimpleDateFormat("d MMM yyyy", Locale("ru")).format(Date(timeMs))
+    SimpleDateFormat("d MMM yyyy", androidx.compose.ui.platform.LocalConfiguration.current.locales[0]).format(Date(timeMs))

@@ -36,6 +36,8 @@ import com.offlineplayer.music.ui.profile.profileSections
 import com.offlineplayer.music.ui.profile.glassSurface
 import com.offlineplayer.music.ui.theme.Accent
 import com.offlineplayer.music.ui.theme.SecondaryText
+import com.offlineplayer.music.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Профиль пользователя. Кнопка «три полоски» слева сверху открывает боковую панель
@@ -95,7 +97,7 @@ fun ProfileScreen(
                         Spacer(modifier = Modifier.height(14.dp))
 
                         Text(
-                            text = profile.status.ifEmpty { "Добавьте статус в меню слева" },
+                            text = profile.status.ifEmpty { stringResource(R.string.status_hint) },
                             color = if (profile.status.isEmpty()) SecondaryText else Color.White,
                             fontSize = 13.sp,
                             textAlign = TextAlign.Center,

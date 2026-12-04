@@ -61,6 +61,7 @@ import com.offlineplayer.music.ui.theme.IconTile
 import com.offlineplayer.music.ui.theme.SecondaryText
 import com.offlineplayer.music.ui.theme.TrackTitleFont
 import kotlinx.coroutines.delay
+import androidx.compose.ui.res.stringResource
 
 /** Насколько нужно сдвинуть палец влево, чтобы панель закрылась свайпом. */
 private const val SwipeCloseDistancePx = 80f
@@ -388,7 +389,7 @@ private fun DrawerRow(entry: DrawerEntry, selected: Boolean, onClick: () -> Unit
             }
         }
         if (dimmed) {
-            Text(text = "скоро", color = SecondaryText, fontSize = 11.sp, letterSpacing = 0.5.sp)
+            Text(text = stringResource(R.string.soon), color = SecondaryText, fontSize = 11.sp, letterSpacing = 0.5.sp)
             Spacer(modifier = Modifier.width(4.dp))
         }
     }

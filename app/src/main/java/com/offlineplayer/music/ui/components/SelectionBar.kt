@@ -21,6 +21,8 @@ import com.offlineplayer.music.ui.theme.BlockShape
 import com.offlineplayer.music.ui.theme.CardColor
 import com.offlineplayer.music.ui.theme.SecondaryFont
 import com.offlineplayer.music.ui.theme.SecondaryText
+import com.offlineplayer.music.R
+import androidx.compose.ui.res.stringResource
 
 /** Панель над мини-плеером: сколько выбрано, «Поделиться» и «Отмена». */
 @Composable
@@ -33,15 +35,15 @@ fun SelectionBar(count: Int, onShare: () -> Unit, onCancel: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = "Выбрано: $count",
+            text = stringResource(R.string.selected_n, count),
             color = Color.White,
             fontFamily = SecondaryFont,
             fontSize = 14.sp,
             modifier = Modifier.weight(1f)
         )
-        BarButton("Отмена", SecondaryText, onCancel)
+        BarButton(stringResource(R.string.cancel), SecondaryText, onCancel)
         Spacer(modifier = Modifier.width(8.dp))
-        BarButton("Поделиться", Accent, onShare)
+        BarButton(stringResource(R.string.share), Accent, onShare)
     }
 }
 

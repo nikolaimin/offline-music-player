@@ -50,6 +50,9 @@ import com.offlineplayer.music.ui.theme.BlockShape
 import com.offlineplayer.music.ui.theme.CardColor
 import com.offlineplayer.music.ui.theme.SecondaryFont
 import com.offlineplayer.music.ui.theme.SecondaryText
+import com.offlineplayer.music.R
+import androidx.compose.ui.res.stringResource
+import com.offlineplayer.music.data.InstrumentalMarker
 
 /** Значок «текст»: строки разной длины. */
 @Composable
@@ -101,21 +104,21 @@ fun LyricsPanel(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = "Текст песни",
+                text = stringResource(R.string.lyrics),
                 color = Accent,
                 fontFamily = SecondaryFont,
                 fontSize = 13.sp,
                 modifier = Modifier.weight(1f)
             )
             if (editing) {
-                PanelAction("Отмена", SecondaryText) { editing = false }
+                PanelAction(stringResource(R.string.cancel), SecondaryText) { editing = false }
                 Spacer(modifier = Modifier.size(8.dp))
-                PanelAction("Сохранить", Accent) {
+                PanelAction(stringResource(R.string.save), Accent) {
                     onSave(draft)
                     editing = false
                 }
             } else {
-                PanelAction(if (hasText) "Изменить" else "Добавить", Accent) { editing = true }
+                PanelAction(if (hasText) stringResource(R.string.edit) else stringResource(R.string.add), Accent) { editing = true }
             }
         }
         Spacer(modifier = Modifier.height(10.dp))
@@ -132,7 +135,7 @@ fun LyricsPanel(
                 decorationBox = { inner ->
                     Box {
                         if (draft.isEmpty()) {
-                            Text("Вставьте или напишите текст песни", color = SecondaryText, fontSize = 16.sp)
+                            Text(stringResource(R.string.lyrics_hint), color = SecondaryText, fontSize = 16.sp)
                         }
                         inner()
                     }
@@ -140,7 +143,7 @@ fun LyricsPanel(
             )
             synced.isNotEmpty() -> SyncedLyrics(synced, positionMs, onSeekTo)
             plain.isNotBlank() -> Text(
-                text = plain,
+                text = if (plain == InstrumentalMarker) stringResource(R.string.instrumental) else plain,
                 color = Color.White,
                 fontSize = 17.sp,
                 lineHeight = 28.sp,
@@ -152,10 +155,10 @@ fun LyricsPanel(
             else -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     val message = when (status) {
-                        LyricsStatus.Searching -> "Ищем текст…"
-                        LyricsStatus.NetworkError -> "Не удалось связаться с сервером.\nПроверьте интернет."
-                        LyricsStatus.NotFound -> "Текст не найден.\nМожно добавить свой."
-                        LyricsStatus.Idle -> "Для этого трека текста пока нет."
+                        LyricsStatus.Searching -> stringResource(R.string.lyrics_searching)
+                        LyricsStatus.NetworkError -> stringResource(R.string.lyrics_network)
+                        LyricsStatus.NotFound -> stringResource(R.string.lyrics_not_found)
+                        LyricsStatus.Idle -> stringResource(R.string.lyrics_none)
                     }
                     Text(
                         text = message,
@@ -167,7 +170,7 @@ fun LyricsPanel(
                     )
                     if (status == LyricsStatus.NotFound || status == LyricsStatus.NetworkError || status == LyricsStatus.Idle) {
                         Spacer(modifier = Modifier.height(12.dp))
-                        PanelAction("Искать снова", Accent, onRetry)
+                        PanelAction(stringResource(R.string.search_again), Accent, onRetry)
                     }
                 }
             }

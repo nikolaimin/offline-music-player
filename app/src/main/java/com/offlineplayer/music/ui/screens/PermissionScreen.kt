@@ -19,6 +19,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.offlineplayer.music.ui.theme.Accent
 import com.offlineplayer.music.ui.theme.SecondaryText
+import com.offlineplayer.music.R
+import androidx.compose.ui.res.stringResource
 
 @Composable
 fun PermissionScreen(
@@ -32,7 +34,7 @@ fun PermissionScreen(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            text = "Нужен доступ к музыке",
+            text = stringResource(R.string.perm_title),
             color = Color.White,
             fontSize = 18.sp,
             fontWeight = FontWeight.Medium
@@ -41,8 +43,7 @@ fun PermissionScreen(
         Spacer(modifier = Modifier.height(10.dp))
 
         Text(
-            text = "Разрешите доступ, чтобы приложение нашло аудиофайлы на телефоне. " +
-                "Файлы остаются на устройстве и никуда не отправляются.",
+            text = stringResource(R.string.perm_text),
             color = SecondaryText,
             fontSize = 14.sp,
             textAlign = TextAlign.Center
@@ -57,11 +58,11 @@ fun PermissionScreen(
                 contentColor = Color.Black
             )
         ) {
-            Text("Разрешить доступ")
+            Text(stringResource(R.string.perm_allow))
         }
 
         TextButton(onClick = onOpenSettings) {
-            Text("Открыть настройки", color = Accent)
+            Text(stringResource(R.string.perm_settings), color = Accent)
         }
     }
 }
