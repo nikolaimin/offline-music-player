@@ -80,6 +80,7 @@ fun SettingsScreen(
     onCrossfadeChange: (Int) -> Unit,
     onNormalizeChange: (Boolean) -> Unit,
     onShakeChange: (Boolean) -> Unit,
+    onCoverColorsChange: (Boolean) -> Unit,
     onShakeSensitivityChange: (Int) -> Unit,
     onFolderExcluded: (folder: String, excluded: Boolean) -> Unit,
     onFolderTreeExcluded: (parent: String, excluded: Boolean) -> Unit,
@@ -163,6 +164,14 @@ fun SettingsScreen(
                     subtitle = "Громкие треки звучат тише, чтобы громкость не скакала. Работает для файлов с тегами ReplayGain",
                     checked = settings.normalizeVolume,
                     onChange = onNormalizeChange
+                )
+            }
+            SettingsCard {
+                SwitchRow(
+                    title = "Цвет плеера под обложку",
+                    subtitle = "Фон и кнопки плеера окрашиваются в главный цвет обложки трека",
+                    checked = settings.coverColors,
+                    onChange = onCoverColorsChange
                 )
             }
             SettingsCard {
