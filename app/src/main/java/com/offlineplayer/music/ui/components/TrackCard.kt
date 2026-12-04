@@ -230,25 +230,25 @@ fun TrackCard(
                 )
 
                 if (onPlayNext != null) {
-                    TrackMenuItem(text = "Играть следующим", icon = "»") {
+                    TrackMenuItem(text = "Играть следующим", drawIcon = { LinePlayNextIcon(color = it, size = 20.dp) }) {
                         menuOpen = false
                         onPlayNext()
                     }
                 }
                 if (onAddToQueue != null) {
-                    TrackMenuItem(text = "Добавить в очередь", icon = "≡") {
+                    TrackMenuItem(text = "Добавить в очередь", drawIcon = { LineQueueAddIcon(color = it, size = 20.dp) }) {
                         menuOpen = false
                         onAddToQueue()
                     }
                 }
                 if (onAddToPlaylist != null) {
-                    TrackMenuItem(text = "Добавить в плейлист", icon = "＋") {
+                    TrackMenuItem(text = "Добавить в плейлист", drawIcon = { LinePlaylistIcon(color = it, size = 20.dp) }) {
                         menuOpen = false
                         onAddToPlaylist()
                     }
                 }
                 if (onRemoveFromPlaylist != null) {
-                    TrackMenuItem(text = "Убрать из плейлиста", icon = "✕") {
+                    TrackMenuItem(text = "Убрать из плейлиста", drawIcon = { LinePlaylistIcon(color = it, size = 20.dp, remove = true) }) {
                         menuOpen = false
                         onRemoveFromPlaylist()
                     }
@@ -263,7 +263,7 @@ fun TrackCard(
                     menuOpen = false
                     shareTrack(shareContext, trackId, title)
                 }
-                TrackMenuItem(text = "Выбрать несколько", icon = "☑") {
+                TrackMenuItem(text = "Выбрать несколько", drawIcon = { LineSelectIcon(color = it, size = 20.dp) }) {
                     menuOpen = false
                     TrackSelection.start(trackId)
                 }
