@@ -963,7 +963,8 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
             skipSilence = skipSilence,
             onSpeedChange = viewModel::setPlaybackSpeed,
             onSkipSilenceChange = viewModel::setSkipSilence,
-            coverColors = appSettings.coverColors
+            coverColors = appSettings.coverColors,
+            blurCover = appSettings.blurCover
         )
     }
 
@@ -1013,6 +1014,8 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
             onNormalizeChange = viewModel::setNormalizeVolume,
             onShakeChange = viewModel::setShakeEnabled,
             onCoverColorsChange = viewModel::setCoverColors,
+            onBlurCoverChange = viewModel::setBlurCover,
+            onAutoPlayChange = viewModel::setAutoPlayHeadphones,
             onShakeSensitivityChange = viewModel::setShakeSensitivity,
             onFolderExcluded = viewModel::setFolderExcluded,
             onFolderTreeExcluded = viewModel::setFolderTreeExcluded,

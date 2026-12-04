@@ -9,6 +9,8 @@ private const val KeyCrossfade = "crossfade_sec"
 private const val KeyNormalize = "normalize_volume"
 private const val KeyShake = "shake_enabled"
 private const val KeyCoverColors = "cover_colors"
+private const val KeyBlurCover = "blur_cover"
+private const val KeyAutoPlay = "autoplay_headphones"
 private const val KeyShakeSensitivity = "shake_sensitivity"
 
 class SettingsStore(context: Context) {
@@ -62,6 +64,20 @@ class SettingsStore(context: Context) {
 
     fun setShakeSensitivity(value: Int) {
         prefs.edit().putInt(KeyShakeSensitivity, value).apply()
+    }
+
+    /** Размытая обложка на фоне плеера. */
+    fun blurCover(): Boolean = prefs.getBoolean(KeyBlurCover, true)
+
+    fun setBlurCover(value: Boolean) {
+        prefs.edit().putBoolean(KeyBlurCover, value).apply()
+    }
+
+    /** Включать музыку при подключении наушников. */
+    fun autoPlayHeadphones(): Boolean = prefs.getBoolean(KeyAutoPlay, false)
+
+    fun setAutoPlayHeadphones(value: Boolean) {
+        prefs.edit().putBoolean(KeyAutoPlay, value).apply()
     }
 
     /** Подстраивать цвет плеера под обложку текущего трека. */

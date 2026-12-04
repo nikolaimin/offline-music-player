@@ -103,6 +103,18 @@ import com.offlineplayer.music.ui.util.formatDuration
 import kotlinx.coroutines.delay
 import com.offlineplayer.music.R
 import androidx.compose.ui.res.stringResource
+import com.offlineplayer.music.ui.util.blurredCover
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.Animatable
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.ImageBitmap
 
 // Высота пяти строк очереди (строка 74 dp) и промежутки между ними.
 private val QueueSpacing = 10.dp
@@ -128,7 +140,8 @@ fun NowPlayingScreen(
     skipSilence: Boolean = false,
     onSpeedChange: (Float) -> Unit = {},
     onSkipSilenceChange: (Boolean) -> Unit = {},
-    coverColors: Boolean = true
+    coverColors: Boolean = true,
+    blurCover: Boolean = true
 ) {
     var showQueue by remember { mutableStateOf(false) }
     var showLyrics by remember { mutableStateOf(false) }
@@ -143,6 +156,27 @@ fun NowPlayingScreen(
     }
     val Accent by animateColorAsState(palette?.accent ?: ThemeAccent, tween(700), label = "coverAccent")
     val glow by animateColorAsState(palette?.glow ?: Color.Transparent, tween(700), label = "coverGlow")
+
+    // Размытая обложка на фоне: при смене трека старая плавно растворяется в новой.
+    var blurNow by remember { mutableStateOf<ImageBitmap?>(null) }
+    var blurBefore by remember { mutableStateOf<ImageBitmap?>(null) }
+    val blurMix = remember { Animatable(1f) }
+    LaunchedEffect(coverTrackId, blurCover) {
+        val next = if (!blurCover || coverTrackId == null) null else withContext(Dispatchers.Default) {
+            ArtworkLoader.loadThumbCached(appContext, coverTrackId)
+                ?.let { runCatching { blurredCover(it).asImageBitmap() }.getOrNull() }
+        }
+        if (next === blurNow) return@LaunchedEffect
+        blurBefore = blurNow
+        blurNow = next
+        blurMix.snapTo(0f)
+        blurMix.animateTo(1f, tween(900))
+        blurBefore = null
+    }
+    // Медленное «дыхание» фона: лёгкое приближение и смещение, цикл ~20 секунд.
+    val drift = rememberInfiniteTransition(label = "coverDrift")
+    val driftScale by drift.animateFloat(1.15f, 1.35f, infiniteRepeatable(tween(20_000), RepeatMode.Reverse), label = "driftScale")
+    val driftShift by drift.animateFloat(-1f, 1f, infiniteRepeatable(tween(14_000), RepeatMode.Reverse), label = "driftShift")
     val lyricsStore = remember { LyricsStore(appContext) }
     var showSleepMenu by remember { mutableStateOf(false) }
     var showSpeedMenu by remember { mutableStateOf(false) }
@@ -168,6 +202,27 @@ fun NowPlayingScreen(
             .fillMaxSize()
             .background(Background)
             .appBackground()
+            .drawBehind {
+                fun DrawScope.cover(image: ImageBitmap, alpha: Float) {
+                    val side = maxOf(size.width, size.height) * driftScale
+                    val dx = (size.width - side) / 2f + driftShift * size.width * 0.04f
+                    val dy = (size.height - side) / 2f - driftShift * size.height * 0.03f
+                    drawImage(
+                        image = image,
+                        dstOffset = IntOffset(dx.toInt(), dy.toInt()),
+                        dstSize = IntSize(side.toInt(), side.toInt()),
+                        alpha = alpha,
+                        filterQuality = FilterQuality.Medium
+                    )
+                }
+                val base = 0.55f
+                blurBefore?.let { cover(it, base * (1f - blurMix.value)) }
+                blurNow?.let { cover(it, base * if (blurBefore != null) blurMix.value else 1f) }
+                if (blurNow != null || blurBefore != null) {
+                    // Затемнение, чтобы текст и кнопки читались на любой обложке.
+                    drawRect(Brush.verticalGradient(listOf(Background.copy(alpha = 0.35f), Background.copy(alpha = 0.85f))))
+                }
+            }
             .drawBehind {
                 // Мягкое свечение цвета обложки сверху, растворяющееся к кнопкам.
                 drawRect(Brush.verticalGradient(listOf(glow.copy(alpha = glow.alpha * 0.75f), Color.Transparent), endY = size.height * 0.75f))

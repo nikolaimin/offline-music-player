@@ -34,6 +34,10 @@
         <item quantity="many">%1$d исполнителей</item>
         <item quantity="other">%1$d исполнителя</item>
     </plurals>
+    <string name="autoplay_sub">Проводных, USB или Bluetooth. Работает, пока Planix запущен</string>
+    <string name="autoplay_title">Включать музыку при подключении наушников</string>
+    <string name="blur_cover_sub">Фон плеера — размытая обложка текущего трека</string>
+    <string name="blur_cover_title">Размытая обложка на фоне</string>
     <string name="cancel">Отмена</string>
     <string name="caption_album">АЛЬБОМ</string>
     <string name="caption_artist">ИСПОЛНИТЕЛЬ</string>

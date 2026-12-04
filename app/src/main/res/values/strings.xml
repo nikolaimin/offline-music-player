@@ -30,6 +30,10 @@
         <item quantity="one">%1$d artist</item>
         <item quantity="other">%1$d artists</item>
     </plurals>
+    <string name="autoplay_sub">Wired, USB or Bluetooth. Works while Planix is running</string>
+    <string name="autoplay_title">Play when headphones connect</string>
+    <string name="blur_cover_sub">The player background shows the blurred artwork of the current track</string>
+    <string name="blur_cover_title">Blurred artwork background</string>
     <string name="cancel">Cancel</string>
     <string name="caption_album">ALBUM</string>
     <string name="caption_artist">ARTIST</string>

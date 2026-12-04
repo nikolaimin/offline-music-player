@@ -84,6 +84,8 @@ fun SettingsScreen(
     onNormalizeChange: (Boolean) -> Unit,
     onShakeChange: (Boolean) -> Unit,
     onCoverColorsChange: (Boolean) -> Unit,
+    onBlurCoverChange: (Boolean) -> Unit,
+    onAutoPlayChange: (Boolean) -> Unit,
     onShakeSensitivityChange: (Int) -> Unit,
     onFolderExcluded: (folder: String, excluded: Boolean) -> Unit,
     onFolderTreeExcluded: (parent: String, excluded: Boolean) -> Unit,
@@ -175,6 +177,22 @@ fun SettingsScreen(
                     subtitle = stringResource(R.string.cover_colors_sub),
                     checked = settings.coverColors,
                     onChange = onCoverColorsChange
+                )
+            }
+            SettingsCard {
+                SwitchRow(
+                    title = stringResource(R.string.blur_cover_title),
+                    subtitle = stringResource(R.string.blur_cover_sub),
+                    checked = settings.blurCover,
+                    onChange = onBlurCoverChange
+                )
+            }
+            SettingsCard {
+                SwitchRow(
+                    title = stringResource(R.string.autoplay_title),
+                    subtitle = stringResource(R.string.autoplay_sub),
+                    checked = settings.autoPlayHeadphones,
+                    onChange = onAutoPlayChange
                 )
             }
             SettingsCard {
