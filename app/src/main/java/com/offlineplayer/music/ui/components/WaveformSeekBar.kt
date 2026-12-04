@@ -15,6 +15,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
@@ -57,8 +58,13 @@ fun WaveformSeekBar(
     enabled: Boolean,
     onScrub: (Float) -> Unit,
     onScrubEnd: (Float) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Цвет проигранной части; по умолчанию — лиловый Planix. */
+    playedColor: Color? = null
 ) {
+    val playedStart = playedColor?.let { lerp(it, Color.Black, 0.12f) } ?: PlayedStart
+    val playedEnd = playedColor ?: PlayedEnd
+    val thumbColor = playedColor?.let { lerp(it, Color.White, 0.6f) } ?: ThumbColor
     val heights = remember(seed) { waveformHeights(seed) }
     val scrub by rememberUpdatedState(onScrub)
     val scrubEnd by rememberUpdatedState(onScrubEnd)
@@ -99,7 +105,7 @@ fun WaveformSeekBar(
         val maxH = size.height * 0.86f
         val cx = size.height / 2f
         val playedBrush = Brush.horizontalGradient(
-            colors = listOf(PlayedStart, PlayedEnd),
+            colors = listOf(playedStart, playedEnd),
             startX = 0f,
             endX = size.width
         )
@@ -119,9 +125,9 @@ fun WaveformSeekBar(
         }
         if (enabled) {
             val tx = x.coerceIn(0f, size.width)
-            drawCircle(PlayedEnd.copy(alpha = 0.18f), radius = 14.dp.toPx(), center = Offset(tx, cx))
-            drawCircle(PlayedEnd.copy(alpha = 0.32f), radius = 9.dp.toPx(), center = Offset(tx, cx))
-            drawCircle(ThumbColor, radius = 5.dp.toPx(), center = Offset(tx, cx))
+            drawCircle(playedEnd.copy(alpha = 0.18f), radius = 14.dp.toPx(), center = Offset(tx, cx))
+            drawCircle(playedEnd.copy(alpha = 0.32f), radius = 9.dp.toPx(), center = Offset(tx, cx))
+            drawCircle(thumbColor, radius = 5.dp.toPx(), center = Offset(tx, cx))
         }
     }
 }

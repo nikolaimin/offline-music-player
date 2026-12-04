@@ -8,6 +8,7 @@ private const val KeyShuffle = "shuffle_enabled"
 private const val KeyCrossfade = "crossfade_sec"
 private const val KeyNormalize = "normalize_volume"
 private const val KeyShake = "shake_enabled"
+private const val KeyCoverColors = "cover_colors"
 private const val KeyShakeSensitivity = "shake_sensitivity"
 
 class SettingsStore(context: Context) {
@@ -61,6 +62,13 @@ class SettingsStore(context: Context) {
 
     fun setShakeSensitivity(value: Int) {
         prefs.edit().putInt(KeyShakeSensitivity, value).apply()
+    }
+
+    /** Подстраивать цвет плеера под обложку текущего трека. */
+    fun coverColors(): Boolean = prefs.getBoolean(KeyCoverColors, true)
+
+    fun setCoverColors(value: Boolean) {
+        prefs.edit().putBoolean(KeyCoverColors, value).apply()
     }
 
     /** Пропускать длинные паузы тишины в треках. */

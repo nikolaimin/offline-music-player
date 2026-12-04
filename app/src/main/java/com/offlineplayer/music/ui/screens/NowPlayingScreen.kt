@@ -84,6 +84,16 @@ import com.offlineplayer.music.data.LyricsStore
 import com.offlineplayer.music.data.parseLrc
 import com.offlineplayer.music.ui.components.LyricsStatus
 import com.offlineplayer.music.ui.theme.Accent
+import com.offlineplayer.music.ui.theme.Accent as ThemeAccent
+import com.offlineplayer.music.ui.util.CoverPalette
+import com.offlineplayer.music.ui.util.coverPalette
+import com.offlineplayer.music.data.ArtworkLoader
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.offlineplayer.music.ui.theme.Background
 import com.offlineplayer.music.ui.theme.CardColor
 import com.offlineplayer.music.ui.theme.SecondaryFont
@@ -115,11 +125,22 @@ fun NowPlayingScreen(
     onOpenEqualizer: () -> Unit = {},
     skipSilence: Boolean = false,
     onSpeedChange: (Float) -> Unit = {},
-    onSkipSilenceChange: (Boolean) -> Unit = {}
+    onSkipSilenceChange: (Boolean) -> Unit = {},
+    coverColors: Boolean = true
 ) {
     var showQueue by remember { mutableStateOf(false) }
     var showLyrics by remember { mutableStateOf(false) }
     val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
+
+    // Цвет под обложку: считается в фоне при смене трека и плавно перетекает.
+    val coverTrackId = state.mediaId?.toLongOrNull()
+    val palette by produceState<CoverPalette?>(initialValue = null, coverTrackId, coverColors) {
+        value = if (!coverColors || coverTrackId == null) null else withContext(Dispatchers.Default) {
+            ArtworkLoader.loadThumbCached(appContext, coverTrackId)?.let { runCatching { coverPalette(it) }.getOrNull() }
+        }
+    }
+    val Accent by animateColorAsState(palette?.accent ?: ThemeAccent, tween(700), label = "coverAccent")
+    val glow by animateColorAsState(palette?.glow ?: Color.Transparent, tween(700), label = "coverGlow")
     val lyricsStore = remember { LyricsStore(appContext) }
     var showSleepMenu by remember { mutableStateOf(false) }
     var showSpeedMenu by remember { mutableStateOf(false) }
@@ -145,6 +166,10 @@ fun NowPlayingScreen(
             .fillMaxSize()
             .background(Background)
             .appBackground()
+            .drawBehind {
+                // Мягкое свечение цвета обложки сверху, растворяющееся к кнопкам.
+                drawRect(Brush.verticalGradient(listOf(glow.copy(alpha = glow.alpha * 0.75f), Color.Transparent), endY = size.height * 0.75f))
+            }
             .systemBarsPadding()
             .imePadding()
             .padding(horizontal = 24.dp)
@@ -362,6 +387,7 @@ fun NowPlayingScreen(
                     progress = if (duration > 0) shownValue / maxValue else 0f,
                     seed = state.mediaId ?: state.title,
                     enabled = duration > 0,
+                    playedColor = if (palette != null) Accent else null,
                     onScrub = {
                         dragging = true
                         dragValue = it * maxValue

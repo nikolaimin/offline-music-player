@@ -175,7 +175,8 @@ data class AppSettings(
     val crossfadeSec: Int = 0,
     val normalizeVolume: Boolean = false,
     val shakeEnabled: Boolean = false,
-    val shakeSensitivity: Int = 1
+    val shakeSensitivity: Int = 1,
+    val coverColors: Boolean = true
 )
 
 /** Папка с музыкой в списке исключений: сколько в ней треков и исключена ли она. */
@@ -220,6 +221,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val excludedFolders = MutableStateFlow(settingsStore.excludedFolders())
     private val crossfadeSec = MutableStateFlow(settingsStore.crossfadeSec())
     private val normalizeVolume = MutableStateFlow(settingsStore.normalizeVolume())
+    private val coverColors = MutableStateFlow(settingsStore.coverColors())
     private val shake = MutableStateFlow(settingsStore.shakeEnabled() to settingsStore.shakeSensitivity())
 
     // combine принимает не больше пяти потоков, поэтому звук и встряхивание собраны парами.
@@ -228,15 +230,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     val settings: StateFlow<AppSettings> =
-        combine(resumeEnabled, minDurationSec, excludedFolders, soundSettings) { resume, minSec, excluded, sound ->
-            AppSettings(resume, minSec, excluded, sound.first, sound.second, sound.third.first, sound.third.second)
+        combine(resumeEnabled, minDurationSec, excludedFolders, soundSettings, coverColors) { resume, minSec, excluded, sound, cover ->
+            AppSettings(resume, minSec, excluded, sound.first, sound.second, sound.third.first, sound.third.second, cover)
         }.stateIn(
             viewModelScope, SharingStarted.Eagerly,
             AppSettings(
                 resumeEnabled.value, minDurationSec.value, excludedFolders.value, crossfadeSec.value,
-                normalizeVolume.value, shake.value.first, shake.value.second
+                normalizeVolume.value, shake.value.first, shake.value.second, coverColors.value
             )
         )
+
+    fun setCoverColors(enabled: Boolean) {
+        settingsStore.setCoverColors(enabled)
+        coverColors.value = enabled
+    }
 
     fun setShakeEnabled(enabled: Boolean) {
         settingsStore.setShakeEnabled(enabled)

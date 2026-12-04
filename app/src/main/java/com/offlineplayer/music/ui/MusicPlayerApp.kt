@@ -954,7 +954,8 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
             onOpenEqualizer = { showEqualizer = true },
             skipSilence = skipSilence,
             onSpeedChange = viewModel::setPlaybackSpeed,
-            onSkipSilenceChange = viewModel::setSkipSilence
+            onSkipSilenceChange = viewModel::setSkipSilence,
+            coverColors = settings.coverColors
         )
     }
 
@@ -1003,6 +1004,7 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
             onCrossfadeChange = viewModel::setCrossfadeSec,
             onNormalizeChange = viewModel::setNormalizeVolume,
             onShakeChange = viewModel::setShakeEnabled,
+            onCoverColorsChange = viewModel::setCoverColors,
             onShakeSensitivityChange = viewModel::setShakeSensitivity,
             onFolderExcluded = viewModel::setFolderExcluded,
             onFolderTreeExcluded = viewModel::setFolderTreeExcluded,
