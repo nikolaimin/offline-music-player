@@ -59,13 +59,13 @@ fun FolderTiles(
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         FolderTile(
-            title = LibraryFolder.Recent.title,
+            title = stringResource(LibraryFolder.Recent.titleRes),
             coverTrackId = recentCover?.id,
             onClick = { onOpen(LibraryFolder.Recent) },
             modifier = Modifier.weight(1f)
         )
         FolderTile(
-            title = LibraryFolder.Frequent.title,
+            title = stringResource(LibraryFolder.Frequent.titleRes),
             coverTrackId = frequentCover?.id,
             onClick = { onOpen(LibraryFolder.Frequent) },
             modifier = Modifier.weight(1f)
