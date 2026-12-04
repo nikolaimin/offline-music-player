@@ -32,6 +32,13 @@
     </plurals>
     <string name="autoplay_sub">Wired, USB or Bluetooth. Works while Planix is running</string>
     <string name="autoplay_title">Play when headphones connect</string>
+    <string name="backup_failed">Couldn\'t save the backup</string>
+    <string name="backup_not_planix">This file isn\'t a Planix backup</string>
+    <string name="backup_restore">Restore from backup</string>
+    <string name="backup_restore_sub">Works on a new phone too: tracks are matched by their tags and size</string>
+    <string name="backup_save">Save backup</string>
+    <string name="backup_save_sub">Playlists, favorites, edits, lyrics, statistics and settings in one file</string>
+    <string name="backup_saved">Backup saved</string>
     <string name="blur_cover_sub">The player background shows the blurred artwork of the current track</string>
     <string name="blur_cover_title">Blurred artwork background</string>
     <string name="cancel">Cancel</string>
@@ -199,7 +206,15 @@
     <string name="rename">Rename</string>
     <string name="rename_playlist">Rename playlist</string>
     <string name="reset">Reset</string>
+    <string name="restart">Restart</string>
+    <string name="restore_done_msg">Tracks found on this phone: %1$d of %2$d.\nThe app will restart to load the data.</string>
+    <string name="restore_done_title">Backup restored</string>
+    <string name="restore_failed">Couldn\'t restore from the backup</string>
+    <string name="restore_merge">Merge</string>
+    <string name="restore_mode_msg">Replace: the app data becomes exactly as in the backup.\nMerge: playlists, favorites and statistics from the backup are added to the current ones, settings stay as they are.</string>
+    <string name="restore_mode_q">Restore from backup?</string>
     <string name="restore_original">Restore original</string>
+    <string name="restore_replace">Replace</string>
     <string name="resume_sub">Restore the last track and position on launch</string>
     <string name="resume_title">Resume where you left off</string>
     <string name="save">Save</string>
@@ -212,6 +227,7 @@
     <string name="section_about">ABOUT</string>
     <string name="section_albums">Albums</string>
     <string name="section_artists">Artists</string>
+    <string name="section_backup">BACKUP</string>
     <string name="section_data">DATA</string>
     <string name="section_language">LANGUAGE</string>
     <string name="section_library">LIBRARY</string>
@@ -291,6 +307,7 @@
     <string name="version_text">Version %1$s (build %2$d)</string>
     <string name="widget_description">Control Planix music from your home screen</string>
     <string name="widget_pick_track">Pick a track</string>
+    <string name="working">Working…</string>
     <string name="yesterday">yesterday</string>
     <string name="your_collections">Your playlists · %1$d</string>
     <string name="your_library">Your library</string>

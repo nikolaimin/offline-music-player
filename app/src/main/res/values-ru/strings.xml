@@ -36,6 +36,13 @@
     </plurals>
     <string name="autoplay_sub">Проводных, USB или Bluetooth. Работает, пока Planix запущен</string>
     <string name="autoplay_title">Включать музыку при подключении наушников</string>
+    <string name="backup_failed">Не удалось сохранить копию</string>
+    <string name="backup_not_planix">Этот файл не является копией Planix</string>
+    <string name="backup_restore">Восстановить из копии</string>
+    <string name="backup_restore_sub">Работает и на новом телефоне: треки узнаются по тегам и размеру</string>
+    <string name="backup_save">Сохранить копию</string>
+    <string name="backup_save_sub">Плейлисты, избранное, правки, тексты, статистика и настройки в одном файле</string>
+    <string name="backup_saved">Копия сохранена</string>
     <string name="blur_cover_sub">Фон плеера — размытая обложка текущего трека</string>
     <string name="blur_cover_title">Размытая обложка на фоне</string>
     <string name="cancel">Отмена</string>
@@ -215,7 +222,15 @@
     <string name="rename">Переименовать</string>
     <string name="rename_playlist">Переименовать плейлист</string>
     <string name="reset">Сбросить</string>
+    <string name="restart">Перезапустить</string>
+    <string name="restore_done_msg">Найдено треков на телефоне: %1$d из %2$d.\nПриложение перезапустится, чтобы загрузить данные.</string>
+    <string name="restore_done_title">Копия восстановлена</string>
+    <string name="restore_failed">Не удалось восстановить из копии</string>
+    <string name="restore_merge">Объединить</string>
+    <string name="restore_mode_msg">Заменить: данные приложения станут как в копии.\nОбъединить: плейлисты, избранное и статистика из копии добавятся к текущим, настройки останутся как есть.</string>
+    <string name="restore_mode_q">Восстановить из копии?</string>
     <string name="restore_original">Вернуть исходные данные</string>
+    <string name="restore_replace">Заменить</string>
     <string name="resume_sub">При запуске вернуть последний трек и позицию</string>
     <string name="resume_title">Продолжать с места остановки</string>
     <string name="save">Сохранить</string>
@@ -228,6 +243,7 @@
     <string name="section_about">О ПРИЛОЖЕНИИ</string>
     <string name="section_albums">Альбомы</string>
     <string name="section_artists">Исполнители</string>
+    <string name="section_backup">РЕЗЕРВНАЯ КОПИЯ</string>
     <string name="section_data">ДАННЫЕ</string>
     <string name="section_language">ЯЗЫК</string>
     <string name="section_library">БИБЛИОТЕКА</string>
@@ -311,6 +327,7 @@
     <string name="version_text">Версия %1$s (сборка %2$d)</string>
     <string name="widget_description">Управление музыкой Planix с рабочего стола</string>
     <string name="widget_pick_track">Выберите трек</string>
+    <string name="working">Подождите…</string>
     <string name="yesterday">вчера</string>
     <string name="your_collections">Ваши подборки · %1$d</string>
     <string name="your_library">Ваша библиотека</string>
