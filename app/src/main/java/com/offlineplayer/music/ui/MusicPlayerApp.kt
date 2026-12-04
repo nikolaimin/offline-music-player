@@ -955,7 +955,7 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
             skipSilence = skipSilence,
             onSpeedChange = viewModel::setPlaybackSpeed,
             onSkipSilenceChange = viewModel::setSkipSilence,
-            coverColors = settings.coverColors
+            coverColors = appSettings.coverColors
         )
     }
 
