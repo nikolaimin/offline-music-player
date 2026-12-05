@@ -28,6 +28,11 @@ import com.offlineplayer.music.ui.components.TrackCard
 import com.offlineplayer.music.ui.util.formatDuration
 import com.offlineplayer.music.R
 import androidx.compose.ui.res.stringResource
+import com.offlineplayer.music.ui.util.trackSubtitle
+import com.offlineplayer.music.ui.theme.SecondaryText
+import androidx.compose.ui.unit.sp
+import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.width
 
 @Composable
 fun LibraryScreen(
@@ -49,7 +54,8 @@ fun LibraryScreen(
     frequentCover: Track? = null,
     onOpenFolder: (LibraryFolder) -> Unit = {},
     sort: TrackSort = TrackSort.Alphabet,
-    onSortChange: ((TrackSort) -> Unit)? = null
+    onSortChange: ((TrackSort) -> Unit)? = null,
+    count: Int? = null
 ) {
     if (tracks.isNotEmpty()) {
         val listState = rememberLazyListState()
@@ -60,7 +66,7 @@ fun LibraryScreen(
                 modifier = Modifier.fillMaxSize(),
                 // Правое поле экрана, как слева; ползунок стоит в нём у самого края.
                 contentPadding = PaddingValues(top = 10.dp, end = 20.dp, bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 // Две папки рядом; при поиске скрыты.
                 if (!hasQuery) {
@@ -68,15 +74,23 @@ fun LibraryScreen(
                         FolderTiles(
                             recentCover = recentCover,
                             frequentCover = frequentCover,
-                            onOpen = onOpenFolder
+                            onOpen = onOpenFolder,
+                            modifier = Modifier.padding(bottom = 8.dp)
                         )
                     }
                 }
 
                 // Заголовок — часть списка: прокручивается вместе с музыкой.
                 item(key = "header") {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        modifier = Modifier.padding(top = 4.dp, bottom = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         SectionTitle(title)
+                        if (count != null) {
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("$count", color = SecondaryText, fontSize = 15.sp)
+                        }
                         Spacer(modifier = Modifier.weight(1f))
                         if (onSortChange != null) {
                             SortMenuButton(
@@ -92,7 +106,7 @@ fun LibraryScreen(
                     TrackCard(
                         trackId = track.id,
                         title = track.title,
-                        subtitle = "${track.artist} • ${track.album}",
+                        subtitle = trackSubtitle(track.artist, track.album),
                         duration = formatDuration(track.durationMs),
                         isCurrent = track.id == currentTrackId,
                         isPlaying = isPlaying,

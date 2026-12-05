@@ -135,6 +135,7 @@ import androidx.annotation.StringRes
 import com.offlineplayer.music.R
 import androidx.compose.ui.res.stringResource
 import com.offlineplayer.music.ui.components.GroupLabels
+import androidx.compose.material3.NavigationBarItemDefaults
 
 /** Длительность анимации перехода между вкладками. */
 private const val TabAnimationMs = 300
@@ -403,7 +404,8 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
                         state = playerState,
                         onTogglePlay = viewModel::togglePlayPause,
                         onNext = viewModel::skipNext,
-                        onOpen = { showPlayer = true }
+                        onOpen = { showPlayer = true },
+                        getPositionMs = viewModel::positionMs
                     )
                 }
                 NavigationBar(containerColor = CardColor) {
@@ -413,13 +415,21 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
                             onClick = { tabScope.launch { pagerState.animateScrollToPage(index) } },
                             icon = {
                                 when (index) {
-                                    0 -> MusicTabIcon()
-                                    1 -> PlaylistTabIcon()
-                                    2 -> FavoriteTabIcon()
-                                    else -> UserIcon(size = 30.dp)
+                                    0 -> MusicTabIcon(size = 26.dp)
+                                    1 -> PlaylistTabIcon(size = 26.dp)
+                                    2 -> FavoriteTabIcon(size = 26.dp)
+                                    else -> UserIcon(size = 26.dp)
                                 }
                             },
-                            alwaysShowLabel = false
+                            label = { Text(stringResource(tab.title), fontSize = 11.sp) },
+                            alwaysShowLabel = true,
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = Accent,
+                                selectedTextColor = Accent,
+                                indicatorColor = Accent.copy(alpha = 0.14f),
+                                unselectedIconColor = SecondaryText,
+                                unselectedTextColor = SecondaryText
+                            )
                         )
                     }
                 }
@@ -646,7 +656,8 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
                             } else {
                             // Заголовок «Ваша библиотека» лежит внутри списка и прокручивается с музыкой.
                             LibraryScreen(
-                                title = stringResource(R.string.your_library_count, uiState.totalCount),
+                                title = stringResource(R.string.your_library),
+                                count = uiState.totalCount,
                                 tracks = uiState.tracks,
                                 isLoading = uiState.isLoading,
                                 hasQuery = uiState.hasQuery,

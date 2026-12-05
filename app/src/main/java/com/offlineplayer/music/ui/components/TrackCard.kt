@@ -126,36 +126,44 @@ fun TrackCard(
                 scaleY = scale
             }
             .then(if (selected) Modifier.background(Accent.copy(alpha = 0.16f), BlockShape) else Modifier)
-            .drawBehind { drawFlatCardBackground(active) }
+            // Обычный трек — без плашки, играющий — мягкая лиловая подложка.
+            .drawBehind { drawLightRowBackground(active) }
             .combinedClickable(
                 interactionSource = interactionSource,
                 indication = null,
                 onClick = { if (selecting) TrackSelection.toggle(trackId) else onClick() },
                 onLongClick = { if (!selecting) TrackSelection.start(trackId) }
             )
-            .padding(horizontal = 10.dp, vertical = 8.dp),
+            .padding(horizontal = 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        TrackCover(trackId = trackId, size = 56.dp, corner = 7.dp)
+        Box(contentAlignment = Alignment.Center) {
+            TrackCover(trackId = trackId, size = 50.dp, corner = 7.dp)
+            // У играющего трека поверх обложки — затемнение и прыгающие полоски.
+            androidx.compose.animation.AnimatedVisibility(
+                visible = isCurrent,
+                enter = fadeIn(tween(250)),
+                exit = fadeOut(tween(200))
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(50.dp)
+                        .clip(RoundedCornerShape(7.dp))
+                        .background(Color.Black.copy(alpha = 0.45f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    EqualizerBars(isPlaying = isPlaying, color = Accent)
+                }
+            }
+        }
 
         Spacer(modifier = Modifier.width(12.dp))
 
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                // Эквалайзер плавно появляется у играющего трека и исчезает при переключении.
-                AnimatedVisibility(
-                    visible = isCurrent,
-                    enter = fadeIn(tween(250)) + expandHorizontally(tween(250)),
-                    exit = fadeOut(tween(200)) + shrinkHorizontally(tween(200))
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        EqualizerBars(isPlaying = isPlaying, color = Accent)
-                        Spacer(modifier = Modifier.width(8.dp))
-                    }
-                }
                 Text(
                     text = title,
-                    color = Color.White,
+                    color = lerp(Color.White, Accent, active),
                     fontFamily = TrackTitleFont,
                     fontWeight = FontWeight.Medium,
                     fontSize = 16.sp,
@@ -317,6 +325,12 @@ private val FlatActiveColor = Color(0xFF2E2350)
 private val FlatActiveBorder = Color(0xFFB69CFF)
 
 /** Плоский фон карточки трека. [active] от 0 до 1 плавно выделяет играющий трек. */
+/** Фон строки трека: прозрачный, у играющего — лёгкая лиловая подложка. */
+internal fun DrawScope.drawLightRowBackground(active: Float) {
+    if (active <= 0f) return
+    drawRoundRect(color = Accent.copy(alpha = 0.12f * active), cornerRadius = CornerRadius(FlatCorner.toPx()))
+}
+
 internal fun DrawScope.drawFlatCardBackground(active: Float) {
     val radius = CornerRadius(FlatCorner.toPx())
     drawRoundRect(color = lerp(FlatColor, FlatActiveColor, active), cornerRadius = radius)
