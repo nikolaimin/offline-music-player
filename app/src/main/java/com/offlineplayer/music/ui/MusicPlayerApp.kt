@@ -155,7 +155,7 @@ private sealed interface PlaylistNameTarget {
 private val tabs = listOf(
     Tab(R.string.tab_music, "♫"),
     Tab(R.string.tab_playlists, "☷"),
-    Tab(R.string.tab_favorites, "♥"),
+    Tab(R.string.tab_favorites, "\u2665\uFE0E"),
     Tab(R.string.tab_profile, "")
 )
 

@@ -227,10 +227,11 @@ fun TrackCard(
                         )
                     },
                     leadingIcon = {
-                        Text(
-                            text = "♥",
+                        // Свой значок вместо символа «♥»: на части телефонов он рисуется красным эмодзи.
+                        LineCirclePlusIcon(
                             color = if (isFavorite) Accent else SecondaryText,
-                            fontSize = 18.sp
+                            size = 20.dp,
+                            minus = isFavorite
                         )
                     },
                     onClick = {
