@@ -136,6 +136,8 @@ import com.offlineplayer.music.R
 import androidx.compose.ui.res.stringResource
 import com.offlineplayer.music.ui.components.GroupLabels
 import androidx.compose.material3.NavigationBarItemDefaults
+import com.offlineplayer.music.ui.components.LineDiscoverIcon
+import com.offlineplayer.music.ui.screens.RecommendationsScreen
 
 /** Длительность анимации перехода между вкладками. */
 private const val TabAnimationMs = 300
@@ -174,6 +176,7 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
     var showEqualizer by rememberSaveable { mutableStateOf(false) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var showRecap by rememberSaveable { mutableStateOf(false) }
+    var showRecs by rememberSaveable { mutableStateOf(false) }
     val appSettings by viewModel.settings.collectAsStateWithLifecycle()
 
     // Сменили язык: подписи для файлов без тегов перечитываются на новом языке.
@@ -370,6 +373,7 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
     // Настройки открываются из боковой панели поверх приложения.
     BackHandler(enabled = showSettings) { showSettings = false }
     BackHandler(enabled = showRecap) { showRecap = false }
+    BackHandler(enabled = showRecs) { showRecs = false }
 
     // Сворачивание приложения: запоминаем, где остановилась музыка.
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.saveResumePoint() }
@@ -832,6 +836,10 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
     val drawerEntries = listOf(
         DrawerEntry("stats", stringResource(R.string.drawer_stats), { StatsIcon(color = it, size = 24.dp) }),
         DrawerEntry(
+            "recs", stringResource(R.string.drawer_recs), { LineDiscoverIcon(color = it, size = 24.dp) },
+            subtitle = stringResource(R.string.drawer_recs_sub)
+        ),
+        DrawerEntry(
             "recap", stringResource(R.string.drawer_recap), { RecapIcon(color = it, size = 24.dp) },
             subtitle = remember { java.util.Calendar.getInstance().get(java.util.Calendar.YEAR).toString() }
         ),
@@ -888,6 +896,7 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
                 "equalizer" -> showEqualizer = true
                 "settings" -> showSettings = true
                 "recap" -> showRecap = true
+                "recs" -> showRecs = true
                 "sleep" -> if (playerState.mediaId != null) {
                     sleepOpen = true
                 } else {
@@ -995,6 +1004,18 @@ fun MusicPlayerApp(viewModel: MainViewModel = viewModel()) {
             onVirtualizerChange = viewModel::setEqualizerVirtualizer,
             onLoudnessChange = viewModel::setEqualizerLoudness,
             onReset = viewModel::resetEqualizer
+        )
+    }
+
+    AnimatedVisibility(
+        visible = showRecs,
+        enter = fadeIn(tween(300)) + slideInVertically(initialOffsetY = { it / 6 }),
+        exit = fadeOut(tween(200)) + slideOutVertically(targetOffsetY = { it / 6 })
+    ) {
+        RecommendationsScreen(
+            load = { force -> viewModel.recommendations(force) },
+            onPreviewStart = viewModel::pauseForPreview,
+            onClose = { showRecs = false }
         )
     }
 

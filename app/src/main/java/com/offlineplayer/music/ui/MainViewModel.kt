@@ -59,6 +59,8 @@ import kotlinx.coroutines.withContext
 import com.offlineplayer.music.data.UnknownTags
 import androidx.annotation.StringRes
 import com.offlineplayer.music.R
+import com.offlineplayer.music.data.Recommender
+import com.offlineplayer.music.data.RecResult
 
 private const val MaxTagLength = 100
 
@@ -768,6 +770,32 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 byId[id]?.let { RecapTrack(it.id, it.title, it.artist, it.album, it.durationMs) }
             }
         }
+
+    /**
+     * Основа для рекомендаций: любимые исполнители (по прослушиваниям, затем по избранному
+     * и числу треков) и ключи всех треков на телефоне, чтобы не советовать то, что уже есть.
+     */
+    suspend fun recommendations(force: Boolean): RecResult {
+        val (seeds, owned) = withContext(Dispatchers.Default) {
+            val tracks = visibleTracks(allTracks.value, trackEdits.value, emptySet())
+            val counts = playCounts.value
+            val favs = favoriteIds.value
+            val score = HashMap<String, Double>()
+            tracks.forEach { t ->
+                if (UnknownTags.isArtist(t.artist) || t.artist.isBlank()) return@forEach
+                val s = (counts[t.id] ?: 0) * 3.0 + (if (t.id in favs) 5.0 else 0.0)
+                if (s > 0) score[t.artist] = (score[t.artist] ?: 0.0) + s
+            }
+            val seeds = score.entries.sortedByDescending { it.value }.take(4).map { it.key }
+            seeds to tracks.mapTo(HashSet()) { Recommender.recKey(it.title, it.artist) }
+        }
+        return Recommender.load(getApplication(), seeds, owned, force)
+    }
+
+    /** Перед превью рекомендации основная музыка встаёт на паузу. */
+    fun pauseForPreview() {
+        if (playerState.value.isPlaying) playerConnection.togglePlayPause()
+    }
 
     fun clearStatistics() {
         yearStatsStore.clearAll()

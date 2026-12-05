@@ -75,6 +75,8 @@
     <string name="drawer_equalizer">Эквалайзер</string>
     <string name="drawer_on">Включён</string>
     <string name="drawer_recap">Итоги года</string>
+    <string name="drawer_recs">Рекомендации</string>
+    <string name="drawer_recs_sub">из интернета</string>
     <string name="drawer_settings">Настройки</string>
     <string name="drawer_sleep">Режим сна</string>
     <string name="drawer_stats">Статистика</string>
@@ -216,6 +218,15 @@
     </plurals>
     <string name="recap_you_listened">ВЫ СЛУШАЛИ МУЗЫКУ</string>
     <string name="recently_played">НЕДАВНО ПРОСЛУШАНО</string>
+    <string name="recs_because">Похоже на %1$s</string>
+    <string name="recs_empty">Пока ничего нового не нашлось. Попробуйте позже.</string>
+    <string name="recs_listen_full">Слушать полностью:</string>
+    <string name="recs_loading">Подбираем музыку, которая может понравиться…</string>
+    <string name="recs_network">Не удалось загрузить рекомендации.\nПроверьте интернет.</string>
+    <string name="recs_no_seeds">Сначала послушайте несколько треков —\nрекомендации строятся по тому, что вы слушаете.</string>
+    <string name="recs_refresh">Обновить</string>
+    <string name="recs_subtitle">Похоже на ваших любимых исполнителей · данные Deezer</string>
+    <string name="recs_title">Для вас</string>
     <string name="remove_favorite">Убрать из избранного</string>
     <string name="remove_from_playlist">Убрать из плейлиста</string>
     <string name="remove_photo">Удалить фото</string>

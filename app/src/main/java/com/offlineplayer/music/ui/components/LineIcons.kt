@@ -280,3 +280,14 @@ fun LineCirclePlusIcon(
     line(color, s, k, 15f, 25f, 35f, 25f)
     if (!minus) line(color, s, k, 25f, 15f, 25f, 35f)
 }
+
+/** Рекомендации: точка с расходящимися волнами — музыка «из эфира». */
+@Composable
+fun LineDiscoverIcon(modifier: Modifier = Modifier, color: Color = LocalContentColor.current, size: Dp = 24.dp) =
+    LineIcon(modifier, size) { k, s ->
+        drawCircle(color, 3.5f * k, Offset(25f * k, 25f * k), style = s)
+        listOf(11f, 19f).forEach { r ->
+            drawArc(color, -50f, 100f, false, Offset((25f - r) * k, (25f - r) * k), androidx.compose.ui.geometry.Size(2 * r * k, 2 * r * k), style = s)
+            drawArc(color, 130f, 100f, false, Offset((25f - r) * k, (25f - r) * k), androidx.compose.ui.geometry.Size(2 * r * k, 2 * r * k), style = s)
+        }
+    }
