@@ -14,3 +14,11 @@ fun formatDuration(durationMs: Long): String {
 @androidx.compose.runtime.Composable
 fun tracksCountText(count: Int): String =
     androidx.compose.ui.res.pluralStringResource(com.offlineplayer.music.R.plurals.tracks_count, count, count)
+
+/** «Исполнитель • Альбом»; если исполнитель неизвестен — только альбом (часто это папка, например WhatsApp Audio). */
+fun trackSubtitle(artist: String, album: String): String = when {
+    com.offlineplayer.music.data.UnknownTags.isArtist(artist) ->
+        album.takeUnless { com.offlineplayer.music.data.UnknownTags.isAlbum(it) }.orEmpty()
+    com.offlineplayer.music.data.UnknownTags.isAlbum(album) || album.isBlank() -> artist
+    else -> "$artist • $album"
+}

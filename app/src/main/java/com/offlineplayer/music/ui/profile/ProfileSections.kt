@@ -178,7 +178,7 @@ private fun StatsSection(stats: ProfileStats) {
         }
         Spacer(modifier = Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            StatCard("♥", stats.favoriteCount, stringResource(R.string.stat_favorites), Modifier.weight(1f))
+            StatCard("\u2665\uFE0E", stats.favoriteCount, stringResource(R.string.stat_favorites), Modifier.weight(1f))
             StatCard("☷", stats.playlistCount, stringResource(R.string.stat_playlists), Modifier.weight(1f))
         }
     }

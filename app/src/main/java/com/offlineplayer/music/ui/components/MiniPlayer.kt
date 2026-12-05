@@ -51,6 +51,12 @@ import com.offlineplayer.music.ui.theme.SecondaryText
 import com.offlineplayer.music.ui.theme.TrackTitleFont
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import androidx.compose.foundation.layout.height
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
 
 /** Маска фона: слева изображение видно, к середине блока плавно исчезает, правая часть чистая. */
 private val BackgroundFadeMask = Brush.horizontalGradient(
@@ -77,8 +83,17 @@ fun MiniPlayer(
     onTogglePlay: () -> Unit,
     onNext: () -> Unit,
     onOpen: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    getPositionMs: () -> Long = { 0L }
 ) {
+    // Прогресс трека: опрос раз в полсекунды, пока мини-плеер на экране.
+    var progress by remember { mutableStateOf(0f) }
+    LaunchedEffect(state.mediaId, state.durationMs) {
+        while (true) {
+            progress = if (state.durationMs > 0) (getPositionMs().toFloat() / state.durationMs).coerceIn(0f, 1f) else 0f
+            delay(500)
+        }
+    }
     val shape = BlockShape
 
     Box(
@@ -105,10 +120,11 @@ fun MiniPlayer(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            state.mediaId?.toLongOrNull()?.let { TrackCover(trackId = it, size = 42.dp, corner = 7.dp) }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     state.title,
@@ -150,6 +166,21 @@ fun MiniPlayer(
             ) {
                 FastForwardIcon(size = 24.dp)
             }
+        }
+        // Тонкая полоска прогресса по нижнему краю.
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .fillMaxWidth()
+                .height(2.dp)
+                .background(Color.White.copy(alpha = 0.12f))
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(progress)
+                    .height(2.dp)
+                    .background(Accent)
+            )
         }
     }
 }

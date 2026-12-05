@@ -38,7 +38,7 @@ enum class Achievement(
 ) {
     FirstPlay("first_play", "▶", R.string.ach_first, R.string.ach_first_d, 1, { it.totalPlays }),
     HundredPlays("hundred_plays", "♪", R.string.ach_100, R.string.ach_100_d, 100, { it.totalPlays }),
-    MusicCollector("music_collector", "♥", R.string.ach_collector, R.string.ach_collector_d, 50, { it.favoriteCount }),
+    MusicCollector("music_collector", "\u2665\uFE0E", R.string.ach_collector, R.string.ach_collector_d, 50, { it.favoriteCount }),
     PlaylistCreator("playlist_creator", "＋", R.string.ach_creator, R.string.ach_creator_d, 1, { it.playlistCount }),
     PlaylistMaster("playlist_master", "♛", R.string.ach_master, R.string.ach_master_d, 10, { it.playlistCount });
 

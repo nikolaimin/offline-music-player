@@ -29,6 +29,7 @@ import com.offlineplayer.music.ui.components.ListScrollbar
 import com.offlineplayer.music.ui.components.SectionTitle
 import com.offlineplayer.music.ui.components.TrackCard
 import com.offlineplayer.music.ui.util.formatDuration
+import com.offlineplayer.music.ui.util.trackSubtitle
 
 /**
  * Список треков с заголовком: содержимое папки («Недавно добавленные», «Часто прослушиваемые»)
@@ -91,13 +92,13 @@ fun FolderScreen(
                     modifier = Modifier.fillMaxSize(),
                     // Правое поле экрана, как слева; ползунок стоит в нём у самого края.
                     contentPadding = PaddingValues(end = 20.dp, bottom = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     items(tracks, key = { it.id }) { track ->
                         TrackCard(
                             trackId = track.id,
                             title = track.title,
-                            subtitle = "${track.artist} • ${track.album}",
+                            subtitle = trackSubtitle(track.artist, track.album),
                             duration = formatDuration(track.durationMs),
                             isCurrent = track.id == currentTrackId,
                             isPlaying = isPlaying,

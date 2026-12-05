@@ -267,3 +267,16 @@ fun LineHeartIcon(
     if (filled) drawPath(heart, color)
     drawPath(heart, color, style = s)
 }
+
+/** Плюс в круге (добавить в избранное); [minus] — минус в круге (убрать). */
+@Composable
+fun LineCirclePlusIcon(
+    modifier: Modifier = Modifier,
+    color: Color = LocalContentColor.current,
+    size: Dp = 24.dp,
+    minus: Boolean = false
+) = LineIcon(modifier, size) { k, s ->
+    drawCircle(color, 21f * k, Offset(25f * k, 25f * k), style = s)
+    line(color, s, k, 15f, 25f, 35f, 25f)
+    if (!minus) line(color, s, k, 25f, 15f, 25f, 35f)
+}
