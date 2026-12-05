@@ -88,7 +88,7 @@
     <string name="edit_track">Изменить трек</string>
     <string name="edit_track_note">Изменения хранятся в приложении, сам файл не меняется.</string>
     <string name="editing">Редактирование</string>
-    <string name="empty_favorites">Нажимайте ♥ у треков, чтобы добавить их сюда</string>
+    <string name="empty_favorites">Нет доступных композиций</string>
     <string name="empty_frequent">Пока нет прослушанных треков</string>
     <string name="empty_no_music">Музыка на телефоне не найдена</string>
     <string name="empty_no_tracks">Нет треков</string>
@@ -138,7 +138,7 @@
     <string name="new_playlist">Новый плейлист</string>
     <string name="new_playlist_item">＋ Новый плейлист</string>
     <string name="no_music_folders">Папки с музыкой пока не найдены.</string>
-    <string name="no_playlists">Плейлистов пока нет. Нажмите «＋ Создать»</string>
+    <string name="no_playlists">Нет доступных плейлистов</string>
     <string name="no_tracks_on_phone">На телефоне нет треков</string>
     <string name="normalize_sub">Громкие треки звучат тише, чтобы громкость не скакала. Работает для файлов с тегами ReplayGain</string>
     <string name="normalize_title">Выравнивание громкости</string>

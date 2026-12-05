@@ -84,7 +84,7 @@
     <string name="edit_track">Edit track</string>
     <string name="edit_track_note">Changes are stored in the app; the file itself is not modified.</string>
     <string name="editing">Editing</string>
-    <string name="empty_favorites">Tap ♥ on tracks to add them here</string>
+    <string name="empty_favorites">No tracks available</string>
     <string name="empty_frequent">No played tracks yet</string>
     <string name="empty_no_music">No music found on your phone</string>
     <string name="empty_no_tracks">No tracks</string>
@@ -134,7 +134,7 @@
     <string name="new_playlist">New playlist</string>
     <string name="new_playlist_item">＋ New playlist</string>
     <string name="no_music_folders">No music folders found yet.</string>
-    <string name="no_playlists">No playlists yet. Tap «＋ Create»</string>
+    <string name="no_playlists">No playlists available</string>
     <string name="no_tracks_on_phone">No tracks on your phone</string>
     <string name="normalize_sub">Loud tracks play quieter so the volume doesn\'t jump. Works for files with ReplayGain tags</string>
     <string name="normalize_title">Volume leveling</string>
