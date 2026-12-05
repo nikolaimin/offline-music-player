@@ -63,6 +63,16 @@ import com.offlineplayer.music.ui.theme.SecondaryText
 import com.offlineplayer.music.data.AppLanguage
 import com.offlineplayer.music.R
 import androidx.compose.ui.res.stringResource
+import com.offlineplayer.music.data.MusicRepository
+import com.offlineplayer.music.data.TrackFingerprint
+import com.offlineplayer.music.data.RestoreResult
+import com.offlineplayer.music.data.Backup
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
 
 /** Варианты порога длительности: секунды и подпись. */
 private val DurationOptions = listOf(1 to R.string.dur_all, 10 to R.string.dur_10s, 30 to R.string.dur_30s, 60 to R.string.dur_1min)
@@ -278,6 +288,8 @@ fun SettingsScreen(
                     }
                 }
             }
+
+            BackupSection()
 
             SectionLabel(stringResource(R.string.section_data))
             SettingsCard {
@@ -600,4 +612,119 @@ private fun FolderRow(
             )
         }
     }
+}
+
+/**
+ * Резервная копия: сохранение в файл, который выбирает пользователь (Загрузки, Google Диск,
+ * Telegram…), и восстановление с вопросом «заменить или объединить».
+ */
+@Composable
+private fun BackupSection() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    var pendingRestore by remember { mutableStateOf<String?>(null) }
+    var restored by remember { mutableStateOf<RestoreResult?>(null) }
+
+    suspend fun library(): List<TrackFingerprint> =
+        runCatching { MusicRepository(context).loadTracks(0) }.getOrDefault(emptyList())
+            .map { TrackFingerprint(it.id, it.title, it.artist, it.durationMs, it.sizeBytes) }
+
+    val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        busy = true
+        scope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching {
+                    val json = Backup.export(context, library())
+                    context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(json.toByteArray()) }
+                }.isSuccess
+            }
+            busy = false
+            Toast.makeText(context, context.getString(if (ok) R.string.backup_saved else R.string.backup_failed), Toast.LENGTH_SHORT).show()
+        }
+    }
+    val openLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val raw = withContext(Dispatchers.IO) {
+                runCatching { context.contentResolver.openInputStream(uri)!!.use { it.readBytes().toString(Charsets.UTF_8) } }.getOrNull()
+            }
+            if (raw != null && Backup.isBackup(raw)) pendingRestore = raw
+            else Toast.makeText(context, context.getString(R.string.backup_not_planix), Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    fun restore(merge: Boolean) {
+        val raw = pendingRestore ?: return
+        pendingRestore = null
+        busy = true
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching { Backup.restore(context, raw, library(), merge) }.getOrNull()
+            }
+            busy = false
+            if (result != null) restored = result
+            else Toast.makeText(context, context.getString(R.string.restore_failed), Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    SectionLabel(stringResource(R.string.section_backup))
+    SettingsCard {
+        Column {
+            ActionRow(
+                title = stringResource(if (busy) R.string.working else R.string.backup_save),
+                subtitle = stringResource(R.string.backup_save_sub),
+                onClick = {
+                    if (!busy) {
+                        val date = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+                        saveLauncher.launch("planix-backup-$date.json")
+                    }
+                }
+            )
+            ActionRow(
+                title = stringResource(R.string.backup_restore),
+                subtitle = stringResource(R.string.backup_restore_sub),
+                onClick = { if (!busy) openLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }
+            )
+        }
+    }
+
+    if (pendingRestore != null) {
+        AlertDialog(
+            onDismissRequest = { pendingRestore = null },
+            containerColor = DialogColor,
+            title = { Text(stringResource(R.string.restore_mode_q), color = Color.White) },
+            text = { Text(stringResource(R.string.restore_mode_msg), color = SecondaryText) },
+            confirmButton = {
+                TextButton(onClick = { restore(merge = false) }) { Text(stringResource(R.string.restore_replace), color = Accent) }
+            },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = { pendingRestore = null }) { Text(stringResource(R.string.cancel), color = SecondaryText) }
+                    TextButton(onClick = { restore(merge = true) }) { Text(stringResource(R.string.restore_merge), color = Accent) }
+                }
+            }
+        )
+    }
+
+    restored?.let { r ->
+        AlertDialog(
+            onDismissRequest = { restartApp(context) },
+            containerColor = DialogColor,
+            title = { Text(stringResource(R.string.restore_done_title), color = Color.White) },
+            text = { Text(stringResource(R.string.restore_done_msg, r.matchedTracks, r.totalTracks), color = SecondaryText) },
+            confirmButton = {
+                TextButton(onClick = { restartApp(context) }) { Text(stringResource(R.string.restart), color = Accent) }
+            }
+        )
+    }
+}
+
+/** Перезапуск приложения: все экраны и плеер заново читают восстановленные данные. */
+private fun restartApp(context: android.content.Context) {
+    val intent = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return
+    intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
+    context.startActivity(intent)
+    Runtime.getRuntime().exit(0)
 }
