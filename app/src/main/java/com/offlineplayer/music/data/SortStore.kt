@@ -1,12 +1,14 @@
 package com.offlineplayer.music.data
 
 import android.content.Context
+import androidx.annotation.StringRes
+import com.offlineplayer.music.R
 
 /** Порядок треков в библиотеке. */
-enum class TrackSort(val id: String, val title: String) {
-    Alphabet("alphabet", "По алфавиту"),
-    Size("size", "По размеру"),
-    DateAdded("date", "По дате добавления");
+enum class TrackSort(val id: String, @StringRes val title: Int) {
+    Alphabet("alphabet", R.string.sort_alpha),
+    Size("size", R.string.sort_size),
+    DateAdded("date", R.string.sort_date);
 
     companion object {
         fun fromId(id: String?): TrackSort = entries.firstOrNull { it.id == id } ?: Alphabet
@@ -14,9 +16,9 @@ enum class TrackSort(val id: String, val title: String) {
 }
 
 /** Порядок плейлистов. */
-enum class PlaylistSort(val id: String, val title: String) {
-    Created("created", "По порядку создания"),
-    Name("name", "По названию");
+enum class PlaylistSort(val id: String, @StringRes val title: Int) {
+    Created("created", R.string.sort_created),
+    Name("name", R.string.sort_name);
 
     companion object {
         fun fromId(id: String?): PlaylistSort = entries.firstOrNull { it.id == id } ?: Created

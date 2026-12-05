@@ -29,12 +29,16 @@ import com.offlineplayer.music.ui.theme.CardColor
 import com.offlineplayer.music.ui.theme.SecondaryFont
 import com.offlineplayer.music.ui.theme.SecondaryText
 import com.offlineplayer.music.ui.theme.TrackTitleFont
+import android.content.res.Resources
+import androidx.annotation.StringRes
+import com.offlineplayer.music.R
+import androidx.compose.ui.res.stringResource
 
 /** Разделы вкладки «Музыка». */
-enum class MusicSection(val title: String) {
-    Tracks("Треки"),
-    Albums("Альбомы"),
-    Artists("Исполнители")
+enum class MusicSection(@StringRes val title: Int) {
+    Tracks(R.string.section_tracks),
+    Albums(R.string.section_albums),
+    Artists(R.string.section_artists)
 }
 
 /** Альбом или исполнитель: название, треки и трек, чья обложка показывается. */
@@ -45,46 +49,44 @@ data class TrackGroup(
     val tracks: List<Track>
 )
 
+/** Подписи для групп на языке интерфейса (из ресурсов экрана). */
+class GroupLabels(private val res: Resources) {
+    val unknownAlbum: String = res.getString(R.string.unknown_album)
+    val unknownArtist: String = res.getString(R.string.unknown_artist)
+    val variousArtists: String = res.getString(R.string.various_artists)
+    fun tracks(n: Int): String = res.getQuantityString(R.plurals.tracks_count, n, n)
+    fun albums(n: Int): String = res.getQuantityString(R.plurals.albums_count, n, n)
+}
+
 private fun cleanName(raw: String, fallback: String): String {
     val v = raw.trim()
     return if (v.isEmpty() || v.equals("<unknown>", true) || v.equals("unknown", true)) fallback else v
 }
 
-private fun tracksWord(n: Int): String {
-    val m100 = n % 100
-    val m10 = n % 10
-    return when {
-        m100 in 11..14 -> "треков"
-        m10 == 1 -> "трек"
-        m10 in 2..4 -> "трека"
-        else -> "треков"
-    }
-}
-
 /** Альбомы, отсортированные по названию. Внутри альбома — как в исходном списке. */
-fun groupByAlbum(tracks: List<Track>): List<TrackGroup> =
-    tracks.groupBy { cleanName(it.album, "Неизвестный альбом").lowercase() + "|" + it.albumId }
+fun groupByAlbum(tracks: List<Track>, labels: GroupLabels): List<TrackGroup> =
+    tracks.groupBy { cleanName(it.album, "").lowercase() + "|" + it.albumId }
         .map { (key, list) ->
-            val artists = list.map { cleanName(it.artist, "Неизвестный исполнитель") }.distinct()
-            val artist = if (artists.size == 1) artists[0] else "Разные исполнители"
+            val artists = list.map { cleanName(it.artist, labels.unknownArtist) }.distinct()
+            val artist = if (artists.size == 1) artists[0] else labels.variousArtists
             TrackGroup(
                 key = key,
-                title = cleanName(list.first().album, "Неизвестный альбом"),
-                subtitle = "$artist • ${list.size} ${tracksWord(list.size)}",
+                title = cleanName(list.first().album, labels.unknownAlbum),
+                subtitle = "$artist • ${labels.tracks(list.size)}",
                 tracks = list
             )
         }
         .sortedBy { it.title.lowercase() }
 
 /** Исполнители, отсортированные по имени. */
-fun groupByArtist(tracks: List<Track>): List<TrackGroup> =
-    tracks.groupBy { cleanName(it.artist, "Неизвестный исполнитель").lowercase() }
+fun groupByArtist(tracks: List<Track>, labels: GroupLabels): List<TrackGroup> =
+    tracks.groupBy { cleanName(it.artist, "").lowercase() }
         .map { (key, list) ->
             val albums = list.map { it.albumId to it.album.lowercase() }.distinct().size
             TrackGroup(
                 key = key,
-                title = cleanName(list.first().artist, "Неизвестный исполнитель"),
-                subtitle = "${list.size} ${tracksWord(list.size)} • $albums ${if (albums % 10 == 1 && albums % 100 != 11) "альбом" else if (albums % 10 in 2..4 && albums % 100 !in 12..14) "альбома" else "альбомов"}",
+                title = cleanName(list.first().artist, labels.unknownArtist),
+                subtitle = "${labels.tracks(list.size)} • ${labels.albums(albums)}",
                 tracks = list
             )
         }
@@ -104,7 +106,7 @@ fun MusicSectionChips(
         MusicSection.entries.forEach { section ->
             val active = section == selected
             Text(
-                text = section.title,
+                text = stringResource(section.title),
                 color = if (active) Color.White else SecondaryText,
                 fontFamily = SecondaryFont,
                 fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,

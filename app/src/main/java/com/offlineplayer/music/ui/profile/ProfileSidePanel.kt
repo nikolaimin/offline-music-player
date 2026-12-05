@@ -73,6 +73,8 @@ import com.offlineplayer.music.ui.components.appBackground
 import com.offlineplayer.music.ui.theme.Accent
 import com.offlineplayer.music.ui.theme.Background
 import com.offlineplayer.music.ui.theme.SecondaryText
+import com.offlineplayer.music.R
+import androidx.compose.ui.res.stringResource
 
 private val Violet = Color(0xFF8B5CF6)
 private val VioletLight = Color(0xFFA78BFA)
@@ -125,7 +127,7 @@ fun ProfileSidePanel(
 
     fun save() {
         onSave(name, username, status)
-        Toast.makeText(context, "Профиль сохранён", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, context.getString(R.string.profile_saved), Toast.LENGTH_SHORT).show()
         confirmExit = false
         onClose()
     }
@@ -139,23 +141,23 @@ fun ProfileSidePanel(
         AlertDialog(
             onDismissRequest = { confirmExit = false },
             containerColor = Color(0xFF1D1D25),
-            title = { Text("Сохранить изменения?", color = Color.White) },
+            title = { Text(stringResource(R.string.save_changes_q), color = Color.White) },
             text = {
                 Text(
-                    "Вы изменили данные профиля. Сохранить их перед выходом?",
+                    stringResource(R.string.save_changes_msg),
                     color = SecondaryText
                 )
             },
             confirmButton = {
                 TextButton(enabled = canSave, onClick = { save() }) {
-                    Text("Сохранить", color = if (canSave) VioletLight else SecondaryText)
+                    Text(stringResource(R.string.save), color = if (canSave) VioletLight else SecondaryText)
                 }
             },
             dismissButton = {
                 TextButton(onClick = {
                     confirmExit = false
                     onClose()
-                }) { Text("Не сохранять", color = Color.White) }
+                }) { Text(stringResource(R.string.dont_save), color = Color.White) }
             }
         )
     }
@@ -254,7 +256,7 @@ private fun PanelContent(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "ПРОФИЛЬ",
+                    text = stringResource(R.string.profile_header),
                     color = Violet,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Medium,
@@ -262,7 +264,7 @@ private fun PanelContent(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Редактирование",
+                    text = stringResource(R.string.editing),
                     color = Color.White,
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Medium
@@ -296,11 +298,11 @@ private fun PanelContent(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                PhotoButton(text = "Сменить фото", onClick = onPickPhoto) {
+                PhotoButton(text = stringResource(R.string.change_photo), onClick = onPickPhoto) {
                     CameraIcon(color = Color.White, size = 20.dp)
                 }
                 if (profile.avatarPath != null) {
-                    PhotoButton(text = "Удалить фото", onClick = onRemovePhoto) {
+                    PhotoButton(text = stringResource(R.string.remove_photo), onClick = onRemovePhoto) {
                         TrashIcon(color = Color.White, size = 20.dp)
                     }
                 }
@@ -312,7 +314,7 @@ private fun PanelContent(
         PanelField(
             value = name,
             onValueChange = onNameChange,
-            label = "Имя"
+            label = stringResource(R.string.name)
         )
 
         Spacer(modifier = Modifier.height(18.dp))
@@ -320,7 +322,7 @@ private fun PanelContent(
         PanelField(
             value = username,
             onValueChange = onUsernameChange,
-            label = "Имя пользователя",
+            label = stringResource(R.string.username),
             prefix = { Text("@", color = Violet, fontSize = 16.sp) }
         )
 
@@ -329,8 +331,8 @@ private fun PanelContent(
         PanelField(
             value = status,
             onValueChange = onStatusChange,
-            label = "Статус",
-            placeholder = "Статус",
+            label = stringResource(R.string.status),
+            placeholder = stringResource(R.string.status),
             singleLine = false
         )
 
@@ -434,7 +436,7 @@ private fun SaveButton(enabled: Boolean, onClick: () -> Unit) {
         contentAlignment = Alignment.Center
     ) {
         Text(
-            text = "Сохранить",
+            text = stringResource(R.string.save),
             color = Color.White.copy(alpha = if (enabled) 1f else 0.4f),
             fontSize = 16.sp,
             fontWeight = FontWeight.Medium

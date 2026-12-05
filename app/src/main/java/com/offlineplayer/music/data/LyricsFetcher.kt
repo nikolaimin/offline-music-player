@@ -9,6 +9,9 @@ import java.net.URL
 import java.net.URLEncoder
 import kotlin.math.abs
 
+/** Пометка «инструментальная композиция» в сохранённом тексте; подпись выбирает интерфейс. */
+const val InstrumentalMarker = "[instrumental]"
+
 /** Результат поиска текста. */
 sealed interface LyricsResult {
     data class Found(val plain: String, val synced: String) : LyricsResult
@@ -118,7 +121,7 @@ object LyricsFetcher {
     }
 
     private fun toResult(o: JSONObject): LyricsResult.Found? {
-        if (o.optBoolean("instrumental")) return LyricsResult.Found("Инструментальная композиция", "")
+        if (o.optBoolean("instrumental")) return LyricsResult.Found(InstrumentalMarker, "")
         val synced = o.optString("syncedLyrics").takeIf { it != "null" } ?: ""
         var plain = o.optString("plainLyrics").takeIf { it != "null" } ?: ""
         if (plain.isBlank() && synced.isNotBlank()) {

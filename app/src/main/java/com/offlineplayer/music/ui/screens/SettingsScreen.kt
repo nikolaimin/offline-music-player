@@ -60,9 +60,12 @@ import com.offlineplayer.music.ui.theme.Accent
 import com.offlineplayer.music.ui.theme.Background
 import com.offlineplayer.music.ui.theme.CardColor
 import com.offlineplayer.music.ui.theme.SecondaryText
+import com.offlineplayer.music.data.AppLanguage
+import com.offlineplayer.music.R
+import androidx.compose.ui.res.stringResource
 
 /** Варианты порога длительности: секунды и подпись. */
-private val DurationOptions = listOf(1 to "Все", 10 to "10 с", 30 to "30 с", 60 to "1 мин")
+private val DurationOptions = listOf(1 to R.string.dur_all, 10 to R.string.dur_10s, 30 to R.string.dur_30s, 60 to R.string.dur_1min)
 
 /**
  * Экран настроек: воспроизведение, библиотека, данные и «О приложении».
@@ -107,7 +110,7 @@ fun SettingsScreen(
         ) {
             RoundButton(text = "⌄", size = 44.dp, textSize = 26, onClick = onClose)
             Text(
-                text = "НАСТРОЙКИ",
+                text = stringResource(R.string.settings_title),
                 color = Accent,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
@@ -125,21 +128,21 @@ fun SettingsScreen(
                 .padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            SectionLabel("ВОСПРОИЗВЕДЕНИЕ")
+            SectionLabel(stringResource(R.string.section_playback))
             SettingsCard {
                 SwitchRow(
-                    title = "Продолжать с места остановки",
-                    subtitle = "При запуске вернуть последний трек и позицию",
+                    title = stringResource(R.string.resume_title),
+                    subtitle = stringResource(R.string.resume_sub),
                     checked = settings.resumePlayback,
                     onChange = onResumeChange
                 )
             }
             SettingsCard {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Плавные переходы", color = Color.White, fontSize = 16.sp)
+                    Text(stringResource(R.string.fades_title), color = Color.White, fontSize = 16.sp)
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "Трек мягко затихает в конце, а следующий плавно нарастает",
+                        text = stringResource(R.string.fades_sub),
                         color = SecondaryText,
                         fontSize = 13.sp
                     )
@@ -148,7 +151,7 @@ fun SettingsScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        listOf(0 to "Выкл", 2 to "2 с", 4 to "4 с", 6 to "6 с", 8 to "8 с").forEach { (sec, label) ->
+                        listOf(0, 2, 4, 6, 8).map { it to if (it == 0) stringResource(R.string.off) else stringResource(R.string.sec_short, it) }.forEach { (sec, label) ->
                             OptionChip(
                                 text = label,
                                 selected = settings.crossfadeSec == sec,
@@ -160,16 +163,16 @@ fun SettingsScreen(
             }
             SettingsCard {
                 SwitchRow(
-                    title = "Выравнивание громкости",
-                    subtitle = "Громкие треки звучат тише, чтобы громкость не скакала. Работает для файлов с тегами ReplayGain",
+                    title = stringResource(R.string.normalize_title),
+                    subtitle = stringResource(R.string.normalize_sub),
                     checked = settings.normalizeVolume,
                     onChange = onNormalizeChange
                 )
             }
             SettingsCard {
                 SwitchRow(
-                    title = "Цвет плеера под обложку",
-                    subtitle = "Фон и кнопки плеера окрашиваются в главный цвет обложки трека",
+                    title = stringResource(R.string.cover_colors_title),
+                    subtitle = stringResource(R.string.cover_colors_sub),
                     checked = settings.coverColors,
                     onChange = onCoverColorsChange
                 )
@@ -177,17 +180,17 @@ fun SettingsScreen(
             SettingsCard {
                 Column {
                     SwitchRow(
-                        title = "Встряхнуть — следующий трек",
-                        subtitle = "Встряхните телефон два раза подряд, когда экран включён",
+                        title = stringResource(R.string.shake_title),
+                        subtitle = stringResource(R.string.shake_sub),
                         checked = settings.shakeEnabled,
                         onChange = onShakeChange
                     )
                     if (settings.shakeEnabled) {
                         Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
-                            Text("Чувствительность", color = SecondaryText, fontSize = 13.sp)
+                            Text(stringResource(R.string.sensitivity), color = SecondaryText, fontSize = 13.sp)
                             Spacer(modifier = Modifier.height(8.dp))
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                listOf(0 to "Низкая", 1 to "Средняя", 2 to "Высокая").forEach { (level, label) ->
+                                listOf(0 to stringResource(R.string.low), 1 to stringResource(R.string.medium), 2 to stringResource(R.string.high)).forEach { (level, label) ->
                                     OptionChip(
                                         text = label,
                                         selected = settings.shakeSensitivity == level,
@@ -200,13 +203,13 @@ fun SettingsScreen(
                 }
             }
 
-            SectionLabel("БИБЛИОТЕКА")
+            SectionLabel(stringResource(R.string.section_library))
             SettingsCard {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Короткие файлы", color = Color.White, fontSize = 16.sp)
+                    Text(stringResource(R.string.short_files_title), color = Color.White, fontSize = 16.sp)
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "Скрывать треки короче выбранного времени (голосовые заметки, рингтоны)",
+                        text = stringResource(R.string.short_files_sub),
                         color = SecondaryText,
                         fontSize = 13.sp
                     )
@@ -217,7 +220,7 @@ fun SettingsScreen(
                     ) {
                         DurationOptions.forEach { (seconds, label) ->
                             OptionChip(
-                                text = label,
+                                text = stringResource(label),
                                 selected = settings.minDurationSec == seconds,
                                 onClick = { onMinDurationChange(seconds) }
                             )
@@ -227,34 +230,58 @@ fun SettingsScreen(
             }
             SettingsCard {
                 ActionRow(
-                    title = "Исключённые папки",
-                    subtitle = "Не показывать музыку из выбранных папок",
+                    title = stringResource(R.string.excluded_folders_title),
+                    subtitle = stringResource(R.string.excluded_folders_sub),
                     value = folders.count { it.excluded || it.partlyExcluded }.takeIf { it > 0 }?.toString(),
                     onClick = { foldersOpen = true }
                 )
             }
 
-            SectionLabel("ДАННЫЕ")
+            SectionLabel(stringResource(R.string.section_language))
+            SettingsCard {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(stringResource(R.string.language_title), color = Color.White, fontSize = 16.sp)
+                    Spacer(modifier = Modifier.height(12.dp))
+                    val activity = context as? android.app.Activity
+                    val currentLanguage = remember { AppLanguage.current(context) }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        // Названия языков — на самих языках, чтобы их узнавали при любом интерфейсе.
+                        listOf(
+                            AppLanguage.System to stringResource(R.string.language_system),
+                            "ru" to "Русский",
+                            "en" to "English"
+                        ).forEach { (tag, label) ->
+                            OptionChip(
+                                text = label,
+                                selected = currentLanguage == tag,
+                                onClick = { if (activity != null) AppLanguage.set(activity, tag) }
+                            )
+                        }
+                    }
+                }
+            }
+
+            SectionLabel(stringResource(R.string.section_data))
             SettingsCard {
                 ActionRow(
-                    title = "Очистить статистику",
-                    subtitle = "Прослушивания, история и достижения. Избранное и плейлисты не затрагиваются",
+                    title = stringResource(R.string.clear_stats_title),
+                    subtitle = stringResource(R.string.clear_stats_sub),
                     titleColor = Color(0xFFFF8A8A),
                     onClick = { confirmClear = true }
                 )
             }
 
-            SectionLabel("О ПРИЛОЖЕНИИ")
+            SectionLabel(stringResource(R.string.section_about))
             SettingsCard {
                 Column {
                     InfoRow(title = "Planix", value = versionText)
                     AppLinks.privacyPolicyUrl?.let { url ->
-                        ActionRow(title = "Политика конфиденциальности", onClick = {
+                        ActionRow(title = stringResource(R.string.privacy_policy), onClick = {
                             openLink(context, Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                         })
                     }
                     AppLinks.supportEmail?.let { email ->
-                        ActionRow(title = "Связаться с поддержкой", subtitle = email, onClick = {
+                        ActionRow(title = stringResource(R.string.contact_support), subtitle = email, onClick = {
                             openLink(context, Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$email")))
                         })
                     }
@@ -276,10 +303,10 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { confirmClear = false },
             containerColor = DialogColor,
-            title = { Text("Очистить статистику?", color = Color.White) },
+            title = { Text(stringResource(R.string.clear_stats_q), color = Color.White) },
             text = {
                 Text(
-                    "Число прослушиваний, история и достижения будут стёрты. Это нельзя отменить.",
+                    stringResource(R.string.clear_stats_msg),
                     color = SecondaryText
                 )
             },
@@ -287,11 +314,11 @@ fun SettingsScreen(
                 TextButton(onClick = {
                     confirmClear = false
                     onClearStatistics()
-                    Toast.makeText(context, "Статистика очищена", Toast.LENGTH_SHORT).show()
-                }) { Text("Очистить", color = Color(0xFFFF8A8A)) }
+                    Toast.makeText(context, context.getString(R.string.stats_cleared), Toast.LENGTH_SHORT).show()
+                }) { Text(stringResource(R.string.clear), color = Color(0xFFFF8A8A)) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmClear = false }) { Text("Отмена", color = Color.White) }
+                TextButton(onClick = { confirmClear = false }) { Text(stringResource(R.string.cancel), color = Color.White) }
             }
         )
     }
@@ -301,7 +328,7 @@ private fun openLink(context: android.content.Context, intent: Intent) {
     try {
         context.startActivity(intent)
     } catch (e: Exception) {
-        Toast.makeText(context, "Не удалось открыть ссылку", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, context.getString(R.string.link_failed), Toast.LENGTH_SHORT).show()
     }
 }
 
@@ -431,10 +458,10 @@ private fun FoldersDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = DialogColor,
-        title = { Text("Исключить папки", color = Color.White) },
+        title = { Text(stringResource(R.string.exclude_folders), color = Color.White) },
         text = {
             if (folders.isEmpty()) {
-                Text("Папки с музыкой пока не найдены.", color = SecondaryText)
+                Text(stringResource(R.string.no_music_folders), color = SecondaryText)
             } else {
                 LazyColumn(modifier = Modifier.heightIn(max = 400.dp)) {
                     folders.forEach { group ->
@@ -443,8 +470,8 @@ private fun FoldersDialog(
                             val entry = group.entries.first()
                             item(key = group.key) {
                                 FolderRow(
-                                    title = entry.folder.ifEmpty { "Память телефона (корень)" },
-                                    subtitle = "треков: ${entry.trackCount}",
+                                    title = entry.folder.ifEmpty { stringResource(R.string.phone_root) },
+                                    subtitle = stringResource(R.string.tracks_n, entry.trackCount),
                                     state = if (entry.excluded) ToggleableState.On else ToggleableState.Off,
                                     onClick = { onToggle(entry.folder, !entry.excluded) }
                                 )
@@ -454,7 +481,7 @@ private fun FoldersDialog(
                             item(key = group.key) {
                                 FolderRow(
                                     title = parent.trimEnd('/').substringAfterLast('/'),
-                                    subtitle = "папок: ${group.entries.size} · треков: ${group.trackCount}",
+                                    subtitle = stringResource(R.string.folders_tracks_n, group.entries.size, group.trackCount),
                                     path = parent,
                                     state = when {
                                         group.excluded -> ToggleableState.On
@@ -473,7 +500,7 @@ private fun FoldersDialog(
                                 items(group.entries, key = { "${group.key}/${it.folder}" }) { entry ->
                                     FolderRow(
                                         title = entry.folder.removePrefix(parent).trimEnd('/'),
-                                        subtitle = "треков: ${entry.trackCount}",
+                                        subtitle = stringResource(R.string.tracks_n, entry.trackCount),
                                         state = if (entry.excluded) ToggleableState.On else ToggleableState.Off,
                                         // Пока исключена вся группа, отдельные подпапки не меняются.
                                         enabled = !group.treeExcluded,
@@ -488,7 +515,7 @@ private fun FoldersDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Готово", color = Accent) }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.done), color = Accent) }
         }
     )
 }

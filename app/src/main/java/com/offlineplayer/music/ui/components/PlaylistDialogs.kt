@@ -32,6 +32,8 @@ import com.offlineplayer.music.ui.PlaylistUi
 import com.offlineplayer.music.ui.theme.Accent
 import com.offlineplayer.music.ui.theme.SecondaryText
 import com.offlineplayer.music.ui.util.tracksCountText
+import com.offlineplayer.music.R
+import androidx.compose.ui.res.stringResource
 
 internal val DialogColor = Color(0xFF1B1230)
 private const val MaxNameLength = 40
@@ -66,7 +68,7 @@ fun PlaylistNameDialog(
                 value = name,
                 onValueChange = { name = it.take(MaxNameLength) },
                 singleLine = true,
-                placeholder = { Text("Название плейлиста", color = SecondaryText) },
+                placeholder = { Text(stringResource(R.string.playlist_name), color = SecondaryText) },
                 colors = dialogFieldColors()
             )
         },
@@ -76,7 +78,7 @@ fun PlaylistNameDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Отмена", color = SecondaryText) }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), color = SecondaryText) }
         }
     )
 }
@@ -99,7 +101,7 @@ fun PlaylistConfirmDialog(
             TextButton(onClick = onConfirm) { Text(confirmText, color = Accent) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Отмена", color = SecondaryText) }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), color = SecondaryText) }
         }
     )
 }
@@ -116,12 +118,12 @@ fun AddToPlaylistDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = DialogColor,
-        title = { Text("Добавить в плейлист", color = Color.White) },
+        title = { Text(stringResource(R.string.add_to_playlist), color = Color.White) },
         text = {
             LazyColumn(modifier = Modifier.heightIn(max = 360.dp)) {
                 item(key = "new") {
                     DialogRow(
-                        title = "＋ Новый плейлист",
+                        title = stringResource(R.string.new_playlist_item),
                         subtitle = null,
                         mark = null,
                         highlight = true,
@@ -139,7 +141,7 @@ fun AddToPlaylistDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Готово", color = Accent) }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.done), color = Accent) }
         }
     )
 }
@@ -166,7 +168,7 @@ fun PickTracksDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = DialogColor,
-        title = { Text("Добавить треки · ${selected.size}", color = Color.White) },
+        title = { Text(stringResource(R.string.add_tracks_n, selected.size), color = Color.White) },
         text = {
             Column {
                 OutlinedTextField(
@@ -174,13 +176,13 @@ fun PickTracksDialog(
                     onValueChange = { query = it },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
-                    placeholder = { Text("Поиск", color = SecondaryText) },
+                    placeholder = { Text(stringResource(R.string.search), color = SecondaryText) },
                     colors = dialogFieldColors()
                 )
                 Spacer(modifier = Modifier.padding(top = 8.dp))
                 if (shown.isEmpty()) {
                     Text(
-                        text = if (tracks.isEmpty()) "На телефоне нет треков" else "Ничего не найдено",
+                        text = if (tracks.isEmpty()) stringResource(R.string.no_tracks_on_phone) else stringResource(R.string.empty_nothing_found),
                         color = SecondaryText,
                         modifier = Modifier.padding(vertical = 12.dp)
                     )
@@ -203,13 +205,13 @@ fun PickTracksDialog(
         confirmButton = {
             TextButton(onClick = { onConfirm(selected) }, enabled = changed) {
                 Text(
-                    text = if (added > 0 && removed == 0) "Добавить ($added)" else "Готово",
+                    text = if (added > 0 && removed == 0) stringResource(R.string.add_n, added) else stringResource(R.string.done),
                     color = if (changed) Accent else SecondaryText
                 )
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Отмена", color = SecondaryText) }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), color = SecondaryText) }
         }
     )
 }

@@ -2,10 +2,10 @@ package com.offlineplayer.music.ui.profile
 
 import com.offlineplayer.music.data.PlayHistoryEntry
 import com.offlineplayer.music.data.Track
+import com.offlineplayer.music.data.UnknownTags
+import androidx.annotation.StringRes
+import com.offlineplayer.music.R
 
-// Так MusicRepository подписывает файлы без тегов: в «любимые» такие значения не попадают.
-private const val UnknownArtist = "Неизвестный исполнитель"
-private const val UnknownAlbum = "Неизвестный альбом"
 
 /** Сколько недавно прослушанных треков показывает профиль. */
 const val RecentShown = 10
@@ -31,16 +31,16 @@ data class RecentPlay(val track: Track, val playedAtMs: Long)
 enum class Achievement(
     val id: String,
     val icon: String,
-    val title: String,
-    val description: String,
+    @StringRes val title: Int,
+    @StringRes val description: Int,
     val target: Int,
     private val value: (ProfileStats) -> Int
 ) {
-    FirstPlay("first_play", "▶", "Первое прослушивание", "Прослушайте свой первый трек", 1, { it.totalPlays }),
-    HundredPlays("hundred_plays", "♪", "100 прослушиваний", "Прослушайте 100 треков", 100, { it.totalPlays }),
-    MusicCollector("music_collector", "♥", "Коллекционер", "Добавьте 50 треков в избранное", 50, { it.favoriteCount }),
-    PlaylistCreator("playlist_creator", "＋", "Создатель плейлистов", "Создайте первый плейлист", 1, { it.playlistCount }),
-    PlaylistMaster("playlist_master", "♛", "Мастер плейлистов", "Создайте 10 плейлистов", 10, { it.playlistCount });
+    FirstPlay("first_play", "▶", R.string.ach_first, R.string.ach_first_d, 1, { it.totalPlays }),
+    HundredPlays("hundred_plays", "♪", R.string.ach_100, R.string.ach_100_d, 100, { it.totalPlays }),
+    MusicCollector("music_collector", "♥", R.string.ach_collector, R.string.ach_collector_d, 50, { it.favoriteCount }),
+    PlaylistCreator("playlist_creator", "＋", R.string.ach_creator, R.string.ach_creator_d, 1, { it.playlistCount }),
+    PlaylistMaster("playlist_master", "♛", R.string.ach_master, R.string.ach_master_d, 10, { it.playlistCount });
 
     /** Текущее значение для условия (не больше цели: для полосы прогресса). */
     fun progress(stats: ProfileStats): Int = value(stats).coerceIn(0, target)
@@ -92,14 +92,14 @@ fun buildProfileDetails(
     val topTracks = played.take(5).map { TopTrack(it, counts[it.id] ?: 0) }
 
     val favoriteArtist = played
-        .filter { it.artist != UnknownArtist }
+        .filter { !UnknownTags.isArtist(it.artist) }
         .groupBy { it.artist }
         .map { (name, tracks) -> Triple(name, tracks.sumOf { counts[it.id] ?: 0 }, tracks.first()) }
         .maxWithOrNull(compareBy<Triple<String, Int, Track>> { it.second }.thenByDescending { it.first })
         ?.let { (name, plays, top) -> FavoriteArtist(name, plays, top.id) }
 
     val favoriteAlbum = played
-        .filter { it.album != UnknownAlbum }
+        .filter { !UnknownTags.isAlbum(it.album) }
         .groupBy { it.album }
         .map { (name, tracks) -> Triple(name, tracks.sumOf { counts[it.id] ?: 0 }, tracks.first()) }
         .maxWithOrNull(compareBy<Triple<String, Int, Track>> { it.second }.thenByDescending { it.first })

@@ -57,6 +57,8 @@ import com.offlineplayer.music.ui.theme.Accent
 import com.offlineplayer.music.ui.theme.SecondaryFont
 import com.offlineplayer.music.ui.theme.SecondaryText
 import com.offlineplayer.music.ui.theme.TrackTitleFont
+import com.offlineplayer.music.R
+import androidx.compose.ui.res.stringResource
 
 // Палитра «Premium Neon Glass»: тёмно-фиолетовое стекло и сиреневые акценты.
 private val CardCorner = BlockCorner
@@ -212,7 +214,7 @@ fun TrackCard(
                 DropdownMenuItem(
                     text = {
                         Text(
-                            text = if (isFavorite) "Убрать из избранного" else "Добавить в избранное",
+                            text = if (isFavorite) stringResource(R.string.remove_favorite) else stringResource(R.string.add_favorite),
                             color = Color.White
                         )
                     },
@@ -230,45 +232,45 @@ fun TrackCard(
                 )
 
                 if (onPlayNext != null) {
-                    TrackMenuItem(text = "Играть следующим", drawIcon = { LinePlayNextIcon(color = it, size = 20.dp) }) {
+                    TrackMenuItem(text = stringResource(R.string.play_next), drawIcon = { LinePlayNextIcon(color = it, size = 20.dp) }) {
                         menuOpen = false
                         onPlayNext()
                     }
                 }
                 if (onAddToQueue != null) {
-                    TrackMenuItem(text = "Добавить в очередь", drawIcon = { LineQueueAddIcon(color = it, size = 20.dp) }) {
+                    TrackMenuItem(text = stringResource(R.string.add_to_queue), drawIcon = { LineQueueAddIcon(color = it, size = 20.dp) }) {
                         menuOpen = false
                         onAddToQueue()
                     }
                 }
                 if (onAddToPlaylist != null) {
-                    TrackMenuItem(text = "Добавить в плейлист", drawIcon = { LinePlaylistIcon(color = it, size = 20.dp) }) {
+                    TrackMenuItem(text = stringResource(R.string.add_to_playlist), drawIcon = { LinePlaylistIcon(color = it, size = 20.dp) }) {
                         menuOpen = false
                         onAddToPlaylist()
                     }
                 }
                 if (onRemoveFromPlaylist != null) {
-                    TrackMenuItem(text = "Убрать из плейлиста", drawIcon = { LinePlaylistIcon(color = it, size = 20.dp, remove = true) }) {
+                    TrackMenuItem(text = stringResource(R.string.remove_from_playlist), drawIcon = { LinePlaylistIcon(color = it, size = 20.dp, remove = true) }) {
                         menuOpen = false
                         onRemoveFromPlaylist()
                     }
                 }
                 if (onEdit != null) {
-                    TrackMenuItem(text = "Изменить", drawIcon = { LineEditIcon(color = it, size = 20.dp) }) {
+                    TrackMenuItem(text = stringResource(R.string.edit), drawIcon = { LineEditIcon(color = it, size = 20.dp) }) {
                         menuOpen = false
                         onEdit()
                     }
                 }
-                TrackMenuItem(text = "Поделиться", drawIcon = { LineShareIcon(color = it, size = 20.dp) }) {
+                TrackMenuItem(text = stringResource(R.string.share), drawIcon = { LineShareIcon(color = it, size = 20.dp) }) {
                     menuOpen = false
                     shareTrack(shareContext, trackId, title)
                 }
-                TrackMenuItem(text = "Выбрать несколько", drawIcon = { LineSelectIcon(color = it, size = 20.dp) }) {
+                TrackMenuItem(text = stringResource(R.string.select_multiple), drawIcon = { LineSelectIcon(color = it, size = 20.dp) }) {
                     menuOpen = false
                     TrackSelection.start(trackId)
                 }
                 if (onDelete != null) {
-                    TrackMenuItem(text = "Удалить с телефона", color = DangerColor, drawIcon = { LineTrashIcon(color = it, size = 20.dp) }) {
+                    TrackMenuItem(text = stringResource(R.string.delete_from_phone), color = DangerColor, drawIcon = { LineTrashIcon(color = it, size = 20.dp) }) {
                         menuOpen = false
                         onDelete()
                     }

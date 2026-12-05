@@ -39,6 +39,8 @@ import androidx.compose.ui.unit.sp
 import com.offlineplayer.music.data.Track
 import com.offlineplayer.music.ui.theme.Accent
 import com.offlineplayer.music.ui.theme.SecondaryText
+import com.offlineplayer.music.R
+import androidx.compose.ui.res.stringResource
 
 private const val MaxTagLength = 100
 
@@ -82,14 +84,14 @@ fun TrackEditSheet(
                 Spacer(modifier = Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Изменить трек",
+                        text = stringResource(R.string.edit_track),
                         color = Color.White,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Medium
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "Изменения хранятся в приложении, сам файл не меняется.",
+                        text = stringResource(R.string.edit_track_note),
                         color = SecondaryText,
                         fontSize = 12.sp,
                         lineHeight = 16.sp
@@ -104,7 +106,7 @@ fun TrackEditSheet(
                 onValueChange = { title = it.take(MaxTagLength) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text("Название", color = SecondaryText) },
+                label = { Text(stringResource(R.string.title), color = SecondaryText) },
                 colors = dialogFieldColors()
             )
             Spacer(modifier = Modifier.height(10.dp))
@@ -113,7 +115,7 @@ fun TrackEditSheet(
                 onValueChange = { artist = it.take(MaxTagLength) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text("Исполнитель", color = SecondaryText) },
+                label = { Text(stringResource(R.string.artist), color = SecondaryText) },
                 colors = dialogFieldColors()
             )
             Spacer(modifier = Modifier.height(10.dp))
@@ -122,14 +124,14 @@ fun TrackEditSheet(
                 onValueChange = { album = it.take(MaxTagLength) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text("Альбом", color = SecondaryText) },
+                label = { Text(stringResource(R.string.album), color = SecondaryText) },
                 colors = dialogFieldColors()
             )
 
             if (isEdited) {
                 Spacer(modifier = Modifier.height(6.dp))
                 TextButton(onClick = onReset) {
-                    Text("Вернуть исходные данные", color = Accent)
+                    Text(stringResource(R.string.restore_original), color = Accent)
                 }
             }
 
@@ -142,7 +144,7 @@ fun TrackEditSheet(
                     shape = BlockShape,
                     border = BorderStroke(1.dp, SecondaryText.copy(alpha = 0.5f))
                 ) {
-                    Text("Отмена", color = SecondaryText)
+                    Text(stringResource(R.string.cancel), color = SecondaryText)
                 }
                 Button(
                     onClick = { onSave(title, artist, album) },
@@ -156,7 +158,7 @@ fun TrackEditSheet(
                         disabledContentColor = Color.Black.copy(alpha = 0.5f)
                     )
                 ) {
-                    Text("Сохранить", fontWeight = FontWeight.Medium)
+                    Text(stringResource(R.string.save), fontWeight = FontWeight.Medium)
                 }
             }
         }

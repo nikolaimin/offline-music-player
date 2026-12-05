@@ -26,6 +26,8 @@ import com.offlineplayer.music.ui.components.ListScrollbar
 import com.offlineplayer.music.ui.components.SectionTitle
 import com.offlineplayer.music.ui.components.TrackCard
 import com.offlineplayer.music.ui.util.formatDuration
+import com.offlineplayer.music.R
+import androidx.compose.ui.res.stringResource
 
 @Composable
 fun LibraryScreen(
@@ -78,7 +80,7 @@ fun LibraryScreen(
                         Spacer(modifier = Modifier.weight(1f))
                         if (onSortChange != null) {
                             SortMenuButton(
-                                options = TrackSort.entries.map { it.title },
+                                options = TrackSort.entries.map { stringResource(it.title) },
                                 selected = sort.ordinal,
                                 onSelect = { onSortChange(TrackSort.entries[it]) }
                             )
@@ -118,9 +120,9 @@ fun LibraryScreen(
             Spacer(modifier = Modifier.height(14.dp))
 
             when {
-                isLoading -> EmptyState("Загрузка библиотеки...")
-                hasQuery -> EmptyState("Ничего не найдено")
-                else -> EmptyState("Музыка на телефоне не найдена")
+                isLoading -> EmptyState(stringResource(R.string.loading_library))
+                hasQuery -> EmptyState(stringResource(R.string.empty_nothing_found))
+                else -> EmptyState(stringResource(R.string.empty_no_music))
             }
         }
     }

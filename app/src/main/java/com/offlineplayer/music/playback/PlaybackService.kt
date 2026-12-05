@@ -46,6 +46,11 @@ class PlaybackService : MediaSessionService() {
     private val skipSilenceCommand = SessionCommand(ActionSetSkipSilence, Bundle.EMPTY)
     private val stopObserving = mutableListOf<() -> Unit>()
 
+    // Тексты уведомления — на выбранном языке (на Android 12 и ниже).
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(com.offlineplayer.music.data.AppLanguage.wrap(newBase))
+    }
+
     override fun onCreate() {
         super.onCreate()
 
@@ -232,7 +237,7 @@ class PlaybackService : MediaSessionService() {
         }
         val favorite = id in favoritesStore.loadAll()
         val button = CommandButton.Builder()
-            .setDisplayName(if (favorite) "Убрать из избранного" else "В избранное")
+            .setDisplayName(getString(if (favorite) R.string.notif_remove_fav else R.string.notif_add_fav))
             .setIconResId(if (favorite) R.drawable.ic_notif_heart_filled else R.drawable.ic_notif_heart)
             .setSessionCommand(toggleFavoriteCommand)
             .build()

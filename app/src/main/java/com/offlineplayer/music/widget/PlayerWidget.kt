@@ -9,6 +9,7 @@ import androidx.media3.common.Player
 import android.widget.RemoteViews
 import com.offlineplayer.music.MainActivity
 import com.offlineplayer.music.R
+import com.offlineplayer.music.data.AppLanguage
 
 internal const val ActionWidgetPrev = "com.offlineplayer.music.widget.PREV"
 internal const val ActionWidgetPlayPause = "com.offlineplayer.music.widget.PLAY_PAUSE"
@@ -57,7 +58,7 @@ object PlayerWidget {
 
         val views = RemoteViews(app.packageName, R.layout.widget_player)
         views.setTextViewText(R.id.widget_title, if (!hasTrack || title.isEmpty()) "Planix" else title)
-        views.setTextViewText(R.id.widget_artist, if (!hasTrack) "Выберите трек" else artist)
+        views.setTextViewText(R.id.widget_artist, if (!hasTrack) AppLanguage.wrap(app).getString(R.string.widget_pick_track) else artist)
         views.setImageViewResource(
             R.id.widget_play,
             if (playing) R.drawable.ic_widget_pause else R.drawable.ic_widget_play

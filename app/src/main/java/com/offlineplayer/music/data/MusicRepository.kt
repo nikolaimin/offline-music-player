@@ -58,14 +58,17 @@ class MusicRepository(private val context: Context) {
                 val sizeCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.SIZE)
                 val folderCol = cursor.getColumnIndexOrThrow(folderColumn)
 
+                val untitled = UnknownTags.title(context)
+                val unknownArtist = UnknownTags.artist(context)
+                val unknownAlbum = UnknownTags.album(context)
                 while (cursor.moveToNext()) {
                     val id = cursor.getLong(idCol)
                     tracks.add(
                         Track(
                             id = id,
-                            title = cursor.getString(titleCol).orEmpty().ifBlank { "Без названия" },
-                            artist = cursor.getString(artistCol).cleanUnknown("Неизвестный исполнитель"),
-                            album = cursor.getString(albumCol).cleanUnknown("Неизвестный альбом"),
+                            title = cursor.getString(titleCol).orEmpty().ifBlank { untitled },
+                            artist = cursor.getString(artistCol).cleanUnknown(unknownArtist),
+                            album = cursor.getString(albumCol).cleanUnknown(unknownAlbum),
                             albumId = cursor.getLong(albumIdCol),
                             durationMs = cursor.getLong(durationCol),
                             dateAddedSec = cursor.getLong(dateCol),

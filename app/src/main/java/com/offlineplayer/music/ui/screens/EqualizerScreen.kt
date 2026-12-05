@@ -51,6 +51,8 @@ import com.offlineplayer.music.ui.theme.SecondaryFont
 import com.offlineplayer.music.ui.theme.SecondaryText
 import java.util.Locale
 import kotlin.math.roundToInt
+import com.offlineplayer.music.R
+import androidx.compose.ui.res.stringResource
 
 /** Шаг ползунка полосы: полдецибела. */
 private const val StepMb = 50
@@ -85,7 +87,7 @@ fun EqualizerScreen(
         ) {
             RoundButton(text = "⌄", size = 44.dp, textSize = 26, onClick = onClose)
             Text(
-                text = "ЭКВАЛАЙЗЕР",
+                text = stringResource(R.string.eq_title),
                 color = Accent,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
@@ -115,7 +117,7 @@ fun EqualizerScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "Эквалайзер недоступен.\nЗапустите любой трек и откройте экран снова.",
+                    text = stringResource(R.string.eq_unavailable),
                     color = SecondaryText,
                     fontSize = 14.sp,
                     textAlign = TextAlign.Center
@@ -147,7 +149,7 @@ fun EqualizerScreen(
                     )
                 }
                 if (state.preset == CustomPreset) {
-                    item { PresetChip(text = "Свой", selected = true, onClick = {}) }
+                    item { PresetChip(text = stringResource(R.string.eq_custom), selected = true, onClick = {}) }
                 }
             }
 
@@ -214,13 +216,13 @@ fun EqualizerScreen(
                         .padding(horizontal = 16.dp, vertical = 8.dp)
                 ) {
                     if (state.bassSupported) {
-                        EffectSlider("Бас", state.bass, 0, ExtraEffectMax, "${state.bass / 10}%", state.enabled, onBassChange, onBandChangeFinished)
+                        EffectSlider(stringResource(R.string.eq_bass), state.bass, 0, ExtraEffectMax, "${state.bass / 10}%", state.enabled, onBassChange, onBandChangeFinished)
                     }
                     if (state.virtualizerSupported) {
-                        EffectSlider("Объёмный звук", state.virtualizer, 0, ExtraEffectMax, "${state.virtualizer / 10}%", state.enabled, onVirtualizerChange, onBandChangeFinished)
+                        EffectSlider(stringResource(R.string.eq_surround), state.virtualizer, 0, ExtraEffectMax, "${state.virtualizer / 10}%", state.enabled, onVirtualizerChange, onBandChangeFinished)
                     }
                     if (state.loudnessSupported) {
-                        EffectSlider("Громкость", state.loudnessMb, 0, ExtraEffectMax, "+${String.format(Locale.US, "%.1f", state.loudnessMb / 100f)} дБ", state.enabled, onLoudnessChange, onBandChangeFinished)
+                        EffectSlider(stringResource(R.string.eq_loudness), state.loudnessMb, 0, ExtraEffectMax, stringResource(R.string.db_plus, String.format(Locale.US, "%.1f", state.loudnessMb / 100f)), state.enabled, onLoudnessChange, onBandChangeFinished)
                     }
                 }
             }
@@ -233,9 +235,9 @@ fun EqualizerScreen(
             contentAlignment = Alignment.Center
         ) {
             if (state.enabled) {
-                HeaderPillButton(text = "Сбросить", onClick = onReset)
+                HeaderPillButton(text = stringResource(R.string.reset), onClick = onReset)
             } else {
-                Text("Эквалайзер выключен", color = SecondaryText, fontSize = 13.sp)
+                Text(stringResource(R.string.eq_off), color = SecondaryText, fontSize = 13.sp)
             }
         }
 

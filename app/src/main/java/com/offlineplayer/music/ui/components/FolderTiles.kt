@@ -28,11 +28,14 @@ import androidx.compose.ui.unit.sp
 import com.offlineplayer.music.data.Track
 import com.offlineplayer.music.ui.theme.CardColor
 import com.offlineplayer.music.ui.theme.TrackTitleFont
+import androidx.annotation.StringRes
+import com.offlineplayer.music.R
+import androidx.compose.ui.res.stringResource
 
 /** Папки на вкладке «Музыка». */
-enum class LibraryFolder(val title: String) {
-    Recent("Недавно добавленные"),
-    Frequent("Часто прослушиваемые")
+enum class LibraryFolder(@StringRes val titleRes: Int) {
+    Recent(R.string.folder_recent),
+    Frequent(R.string.folder_frequent)
 }
 
 private val TileHeight = 56.dp
@@ -56,13 +59,13 @@ fun FolderTiles(
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         FolderTile(
-            title = LibraryFolder.Recent.title,
+            title = stringResource(LibraryFolder.Recent.titleRes),
             coverTrackId = recentCover?.id,
             onClick = { onOpen(LibraryFolder.Recent) },
             modifier = Modifier.weight(1f)
         )
         FolderTile(
-            title = LibraryFolder.Frequent.title,
+            title = stringResource(LibraryFolder.Frequent.titleRes),
             coverTrackId = frequentCover?.id,
             onClick = { onOpen(LibraryFolder.Frequent) },
             modifier = Modifier.weight(1f)
