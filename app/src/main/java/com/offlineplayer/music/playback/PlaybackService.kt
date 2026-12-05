@@ -87,6 +87,7 @@ class PlaybackService : MediaSessionService() {
         SleepTimer.attach(player)
         SmoothTransitions.attach(player, applicationContext)
         ShakeToSkip.attach(player, applicationContext)
+        HeadphonesAutoPlay.attach(player, applicationContext)
 
         // Если файл не открылся, переходим к следующему треку, а не застреваем на ошибке.
         // Счётчик подряд идущих ошибок не даёт зациклиться, когда не играет ни один файл.
@@ -253,6 +254,7 @@ class PlaybackService : MediaSessionService() {
         SleepTimer.release()
         SmoothTransitions.release()
         ShakeToSkip.release()
+        HeadphonesAutoPlay.release()
         PlayerVolume.release()
         EqualizerEngine.release()
         // Сервис остановлен: виджет не должен показывать «играет».
